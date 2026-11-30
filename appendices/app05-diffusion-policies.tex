@@ -1,59 +1,23 @@
 \chapter{PROOFS AND SUPPLEMENTARY DETAILS FOR CHAPTER~\ref{ch:diffusion-policies}}
 \label{app:diffusion-policies}
 
-\aigen{This appendix provides the complete numerical experiment tables, coverage examples, rollout sampler specification, hybrid RL extension, score regularity lemmas, and regret proofs for Algorithm~\ref{alg:dppo-vanilla-pg}, Algorithm~\ref{alg:dppo-reinforce}, and Algorithm~\ref{alg:dipo-bc} in Chapter~\ref{ch:diffusion-policies}.}
+This appendix provides score-feature derivations and regret proofs for Algorithm~\ref{alg:dppo-vanilla-pg}, Algorithm~\ref{alg:dppo-reinforce}, and Algorithm~\ref{alg:dipo-bc} in Chapter~\ref{ch:diffusion-policies}.
 
 \section{Additional Remarks, Examples, and Regularity Verifications}
-\label{app:tables}
-\label{tab:value}
-\label{tab:normalized-regret}
-\label{tab:regret-exponent}
-\label{tab:sublinear-regret}
-\label{tab:rate-tests}
-\label{tab:actor-counts}
-\label{tab:actor-loss}
-\label{app:remarks}
-\label{app:representation}
-\label{prop:gaussian-bc-example}
-\label{eq:bc-demo-value}
-\label{eq:bc-gaussian-value}
-\label{prop:flat-gmm-separation}
-\label{eq:product-mixture-spatial-score}
-\label{prop:learned-product-mixture}
-\label{app:finite-state-coverage}
-\label{alg:dppo-sampler}
-\label{app:hybrid}
-\label{defn:spc}
-\label{app:lipschitz}
-\label{app:nonconservative-score}
-\label{lem:ddpm-ddim-log-policy-densities}
-\label{lem:lipschitz-constant-policy}
-\label{eq:lipschitz-gradient-recursion-1}
-\label{eq:lipschitz-norm-recursion-2}
-\label{eq:lipschitz-unrolled-recursion-3}
-\label{eq:lipschitz-jacobian-4}
-\label{eq:lipschitz-jacobian-bound-5}
-\label{eq:lipschitz-change-of-variables-6}
-\label{eq:lipschitz-derivative-log-policy-7}
-\label{app:practical-network-regularity}
-\label{eq:network-polynomial-derivatives}
-\label{prop:practical-network-regularity}
-\label{eq:network-score-growth}
-\label{eq:conditioned-gaussian-moment}
-\label{app:adapter-fisher}
 
-\aigen{Extended numerical experiment tables, expressivity and coverage examples, the diffusion policy rollout sampler specification, the hybrid fitted Q-iteration regret statement, policy score moment bounds, and concrete regularity verifications for standard MLP and U-Net denoisers appear in Appendices~A--E of \citet{tan2026learning}.}
+Extended numerical experiment tables, expressivity and coverage examples, the diffusion policy rollout sampler specification, the hybrid fitted Q-iteration regret statement, policy score moment bounds, and concrete regularity verifications for standard MLP and U-Net denoisers are given in \citet{tan2026learning}.
 
 \section{Analysis of Vanilla Diffusion Policy Optimization}
 \label{app:vanilla-pg}
 For the proofs, abbreviate the comparison-policy value gap by $\epsilon_*:=V^*(\rho)-V^{\pi_{\rm cmp}}(\rho)$. This is distinct from the squared advantage residual $\epsilon_{\rm comp}$. We also write $\Delta:=V^*(\nu)-V^{(1)}(\nu)$, $C_A:=4(1+\gamma)/(1-\gamma)^2$, and $M_g^2:=C_A\beta_K^2/(1-\gamma)^2$ for the quantities substituted explicitly in Theorem~\ref{thm:vanilla-pg-regret}.
 
 
-\subsection{Proof of Lemma \ref{lem:ddpm-ddim-log-policy-densities}}
+\subsection{DDPM Path Features and DDIM Endpoint Features}
 
 %\kevin{To construct reverse reverse process, need transition kernel of reverse Markov chain. If this was real DDPM, suffices to just add Gaussian noise, ignoring discretization error. }
 \begin{lem}[Features for DDPM]
-    Consider the diffusion model features $\widehat{\bphi}^\theta := \sum_{k=1}^K\nabla_\theta\log\pi_{\theta}(a_{k-1}|a_{k}^{(t)},s)$, and the ground-truth gradient of the log-policy ${\bphi}^\theta = \nabla_\theta\log\pi_{\theta}(a|s)$. For positive transition variances,
+    Consider the diffusion model features
+\[\widehat{\bphi}^\theta := \sum_{k=1}^K\nabla_\theta\log\pi_{\theta}(a_{k-1}|a_{k}^{(t)},s),\] and the ground-truth gradient of the log-policy \[{\bphi}^\theta = \nabla_\theta\log\pi_{\theta}(a|s)\]. For positive transition variances,
     $$\widehat{\bphi}^\theta(s,a_{0:K}) = \sum_{k=1}^K \frac{\eta_k^{\mathsf{ddpm}}}{\sigma_k^{\mathsf{ddpm}}}\left[\nabla_\theta \epsilon_\theta\left(a_k, k, s\right)\right]^{\top} Z_k.$$
     \label{lem:features-ddpm}
 \end{lem}
@@ -80,8 +44,7 @@ For the proofs, abbreviate the comparison-policy value gap by $\epsilon_*:=V^*(\
 \begin{lem}[Exact Endpoint Features for DDIM]
 Under Assumption~\ref{aspt:ddpm-bijection}, the sampled latent $a_K$ is uniquely
 determined by $(s,a_0)$. Thus the DDIM feature equals the endpoint score
-$\widehat\bphi=\bphi=\nabla_\theta\log\pi_\theta(a_0\mid s)$ and is given by
-Lemma~\ref{lem:ddpm-ddim-log-policy-densities}, including the spatial derivative
+$\widehat\bphi=\bphi=\nabla_\theta\log\pi_\theta(a_0\mid s)$ and has the expression derived below, including the spatial derivative
 of $\log|\det\bJ_\theta|$.
 \label{lem:feature-concentration-ddim}
 \end{lem}
@@ -135,7 +98,7 @@ additional latent paths.
 \subsection{Proof of Unbiased Gradient Estimates}
 
 \begin{lem}[Unbiased Policy Gradient Estimator]
-    Let $\widehat{A}^{\pi_\theta}, s, a_0,...,a_K$ be a sample from Algorithm \ref{alg:dppo-sampler} run from a distribution $\nu$ at parameter $\theta$. Then, when $\widehat{\bphi}^{\theta} = \sum_{k=1}^K \nabla_\theta \log \pi_\theta(a_{k-1} | a_k, s)$, we have that $\widehat{A}^{\pi_\theta}\widehat{\bphi}^{\theta}/(1-\gamma)$ is an unbiased estimator for the policy gradient starting from $\nu$:
+    Let $\widehat{A}^{\pi_\theta}, s, a_0,...,a_K$ be a sample from the diffusion-policy rollout sampler in \citet{tan2026learning} run from a distribution $\nu$ at parameter $\theta$. Then, when $\widehat{\bphi}^{\theta} = \sum_{k=1}^K \nabla_\theta \log \pi_\theta(a_{k-1} | a_k, s)$, we have that $\widehat{A}^{\pi_\theta}\widehat{\bphi}^{\theta}/(1-\gamma)$ is an unbiased estimator for the policy gradient starting from $\nu$:
     $$\nabla_\theta V^{\pi_\theta}(\nu) = \frac{1}{1-\gamma}\E_{s,a_0,...,a_K \sim d_{\nu}^{\pi_\theta}}\left[\widehat{A}^{\pi_\theta}(s,a_0) \cdot \widehat{\bphi}^{\theta}(s,a_{0:K})\right].$$
     Also, when $\bphi^\theta = \nabla_\theta \log \pi_\theta(a_0 | s)$, $\widehat{A}^{\pi_\theta}{\bphi}^{\theta}/(1-\gamma)$ is also an unbiased estimator for the policy gradient starting from $\nu$:
     $$\nabla_\theta V^{\pi_\theta}(\nu) = \frac{1}{1-\gamma}\E_{s,a_0,...,a_K \sim d_{\nu}^{\pi_\theta}}\left[\widehat{A}^{\pi_\theta}(s,a_0) \cdot {\bphi}^{\theta}(s,a_{0:K})\right].$$
@@ -148,7 +111,7 @@ $M_g^2=C_A\beta_K^2/(1-\gamma)^2$.
 \end{lem}
 
 \begin{proof}
-    The claim that $\widehat{A}^{\pi_\theta}$ is unbiased and $s, a_0 \sim d_{\nu}^{\pi_\theta}$ follows from \citet{agarwal2021theory} in their construction of their Algorithm 3 (our Algorithm \ref{alg:dppo-sampler} when adapted to the special case of diffusion policies). As such, in an abuse of notation, we can now write $d_{\nu}^{\pi_\theta}$ for a measure over the state-action space and denoising actions yielded by Algorithm \ref{alg:dppo-sampler} here. 
+    The claim that $\widehat{A}^{\pi_\theta}$ is unbiased and $s, a_0 \sim d_{\nu}^{\pi_\theta}$ follows from \citet{agarwal2021theory} in their construction of their Algorithm 3 (adapted to diffusion policies by the rollout sampler in \citet{tan2026learning}). As such, in an abuse of notation, we can now write $d_{\nu}^{\pi_\theta}$ for a measure over the state-action space and denoising actions yielded by the diffusion-policy rollout sampler in \citet{tan2026learning} here. 
     
     Unbiasedness of the estimator then follows from plugging this into Equation \ref{eq:diffusion-pg-thm}:
     \begin{align}
@@ -330,9 +293,9 @@ frozen policy. The joint regression law is $q_\theta=m_\theta\pi_\theta$. Unlike
 A fixed stationary joint law would force policies to agree on its state
 support, so the fixed object in the vanilla assumption is the state law.
 
-In the mixing case, we do not burn in before every call to Algorithm~\ref{alg:dppo-sampler}. Instead, we use an epochwise implementation. At epoch $i$, freeze the policy at $\theta^{(t_i)}$, run $b$ burn-in transitions under $\pi_{\theta^{(t_i)}}$, collect $N$ complete return samples, and update. At each
+In the mixing case, we do not burn in before every call to the diffusion-policy rollout sampler in \citet{tan2026learning}. Instead, we use an epochwise implementation. At epoch $i$, freeze the policy at $\theta^{(t_i)}$, run $b$ burn-in transitions under $\pi_{\theta^{(t_i)}}$, collect $N$ complete return samples, and update. At each
 sample's starting state draw an action and its denoising path and execute
-one geometric-return branch of Algorithm~\ref{alg:dppo-sampler}, omitting
+one geometric-return branch of the diffusion-policy rollout sampler in \citet{tan2026learning}, omitting
 its reset and occupancy search. In the value branch the accepted action
 is replaced before any action is executed. Only one trajectory is run and
 no reset to a visited state is needed. Start the next sample at the terminal
@@ -516,7 +479,7 @@ $\bg=\bLambda^\dagger\bb$.
 
     Define $\widehat\bLambda=N^{-1}\sum_n\bphi_n\bphi_n^\top$ and
 $\widehat\bb=N^{-1}\sum_n\widehat A_n\bphi_n$, suppressing the batch index.
-Due to the multi-batched updating rule, we do not update the policy within each batch, and as such the feature vectors are i.i.d. in the reset case conditional on $\mathcal F_i$, allowing us to continue our analysis. We address the mixing case in Appendix \ref{app:npg-mixing}. The sample averages have means $\bLambda$ and $\bb$. The moment assumptions and the sampler give
+Due to the multi-batched updating rule, we do not update the policy within each batch, and as such the feature vectors are i.i.d. in the reset case conditional on $\mathcal F_i$, allowing us to continue our analysis. The mixing case is treated in the NPG analysis of \citet{tan2026learning}. The sample averages have means $\bLambda$ and $\bb$. The moment assumptions and the sampler give
 \[
 \E_i\|\widehat\bLambda-\bLambda\|_F^2\leq M_F/N,
 \qquad
@@ -739,7 +702,7 @@ The remaining estimation, transfer, and high-probability terms are unchanged, wi
 
 
 \subsection{Proof of Theorem \ref{thm:npg-regret}}
-The reset proof below uses Lemma~\ref{lem:least-squares-npg}. For mixing and hybrid access, the coefficient bounds in Appendices~\ref{app:npg-mixing} and \ref{app:hybrid-reset-dist} replace $a_N$ under the corresponding regression law. The prediction-error and KL-telescope steps are otherwise the same.
+The reset proof below uses Lemma~\ref{lem:least-squares-npg}. For mixing and hybrid access, the coefficient bounds in the mixing and importance-weighted hybrid NPG analyses in \citet{tan2026learning} replace $a_N$ under the corresponding regression law. The prediction-error and KL-telescope steps are otherwise the same.
 % \kevin{Choose $N=T^{1/2}$, $L=T^{1/2}$. Weirdly enough we do not need to address a log-covering number issue -- we don't need to cover the policy class. We are not off-policy, and don't need to bound the error over a policy class. Same as Agarwal.}
 \begin{proof}
 Substitute Lemma~\ref{lem:npg-err-t-bound} into
@@ -761,30 +724,8 @@ comparison policy's value gap and the transferred advantage error.
 \end{proof}
 
 \subsection{Extensions and Concrete Neural Actor Examples}
-\label{app:intrinsic-npg-lift}
-\label{prop:intrinsic-npg-lift}
-\label{app:redundant-parameter-lift}
-\label{app:npg-mixing}
-\label{thm:npg-mixing-regret}
-\label{app:hybrid-reset-dist}
-\label{lem:hybrid-reset-dist}
-\label{lem:hybrid-is-label}
-\label{eq:hybrid-is-moment}
-\label{thm:hybrid-npg-regret}
-\label{app:joint-stochastic-example}
-\label{eq:joint-average-curvature}
-\label{eq:joint-identities}
-\label{prop:joint-stochastic-example}
-\label{eq:joint-coefficient}
-\label{eq:joint-noise-event}
-\label{eq:joint-envelope}
-\label{app:example-interactions}
-\label{app:two-layer-shape-example}
-\label{eq:two-layer-actor}
-\label{eq:two-layer-noise-budget}
-\label{prop:two-layer-shape-learning}
 
-\aigen{The extensions of DDIM natural policy gradient to frozen nuisance coordinates, ergodic state mixing, and importance-weighted offline trajectories, together with the complete proofs for the stochastic multimodal actor (Proposition~\ref{prop:joint-stochastic-example}) and the two-layer neural actor (Proposition~\ref{prop:two-layer-shape-learning}), appear in Appendix~G of \citet{tan2026learning}.}
+The extensions of DDIM natural policy gradient to frozen nuisance coordinates, ergodic state mixing, and importance-weighted offline trajectories, together with the complete proofs for the stochastic multimodal actor and the two-layer neural actor, are given in \citet{tan2026learning}.
 
 \subsection{Miscellaneous Lemmas}
 
@@ -822,7 +763,7 @@ zero to the parameter derivative.
 
 \section{Analysis of Optimistic Critic Behavior Cloning (Algorithm~\ref{alg:dipo-bc})}
 \label{app:dipo-bc}
-In this section, we analyze \aigen{Algorithm~\ref{alg:dipo-bc}} by decomposing the regret of the algorithm into two parts: diffusion policy behavior cloning error and critic estimation error. Then, diffusion policy behavior cloning error and critic estimation error are analyzed separately and combined into the final regret bound. Initial-state expressions below are averaged over $s_1^{(t)}\sim\rho$, so that the regret agrees with the initial-distribution definition. The critic $f^{(t)}$ uses data from episodes $i<t$. Its confidence set is therefore $\gF^{(t-1)}$, with $\gF^{(0)}=\gF$.
+In this section, we analyze Algorithm~\ref{alg:dipo-bc} by decomposing the regret of the algorithm into two parts: diffusion policy behavior cloning error and critic estimation error. Then, diffusion policy behavior cloning error and critic estimation error are analyzed separately and combined into the final regret bound. Initial-state expressions below are averaged over $s_1^{(t)}\sim\rho$, so that the regret agrees with the initial-distribution definition. The critic $f^{(t)}$ uses data from episodes $i<t$. Its confidence set is therefore $\gF^{(t-1)}$, with $\gF^{(0)}=\gF$.
 
 \subsection{Regret Decomposition}
 \begin{lem}[Regret Decomposition for Algorithm \ref{alg:dipo-bc}]
@@ -1158,10 +1099,10 @@ We control the diffusion policy behavior cloning error (Lemma \ref{lem:behavior-
 
 It remains to control the error under $\pi^*$. To do so, we use the offline data. The argument is verbatim the same as the proof of Theorem 3 in \citet{tan2025actor}.
 
-Concretely, using the squared signed Bellman-error expectation in Definition~\ref{defn:spc},
+Concretely, using the squared signed Bellman-error expectation in the definition of single-policy concentrability in \citet{tan2026learning},
 \begin{align*}
     &\sum_{t=1}^T \sum_{h=1}^H\mathbb{E}_{\pi^*}\left[\left(\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right)\left(s_h, a_h\right)\right] \\ 
-    &\leq \sum_{t=1}^T \sum_{h=1}^H \E_{\pi^*}\left[\left(\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right)\right] \left(\frac{N_{\off}\E_{\mu_h}\left[\left(\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right)^2\right] + \sum_{i=1}^{t-1}\E_{d_h^{(i)}}\left[\left(\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right)^2\right]}{N_{\off}\E_{\mu_h}\left[\left(\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right)^2\right] + \sum_{i=1}^{t-1}\E_{d_h^{(i)}}\left[\left(\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right)^2\right]}\right)^{1/2} \\
+    &\leq \sum_{t=1}^T \sum_{h=1}^H \E_{\pi^*}\left[\left(\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right)\right] \\ &\qquad{}\cdot\left(\frac{N_{\off}\E_{\mu_h}\left[\left(\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right)^2\right] + \sum_{i=1}^{t-1}\E_{d_h^{(i)}}\left[\left(\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right)^2\right]}{N_{\off}\E_{\mu_h}\left[\left(\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right)^2\right] + \sum_{i=1}^{t-1}\E_{d_h^{(i)}}\left[\left(\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right)^2\right]}\right)^{1/2} \\
     &\leq \sqrt{\sum_{t=1}^T\sum_{h=1}^H \frac{\E_{\pi^*}\left[\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right]^2}{N_{\off}\E_{\mu_h}\left[\left(\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right)^2\right] + \sum_{i=1}^{t-1}\E_{d_h^{(i)}}\left[\left(\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right)^2\right]}}\\
     &\qquad \cdot\sqrt{\sum_{t=1}^T\sum_{h=1}^H \left(N_{\off}\E_{\mu_h}\left[\left(\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right)^2\right] + \sum_{i=1}^{t-1}\E_{d_h^{(i)}}\left[\left(\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right)^2\right]\right)} \\
     &\leq \sqrt{\sum_{t=1}^T\sum_{h=1}^H \frac{\E_{\pi^*}\left[\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right]^2}{N_{\off}\E_{\mu_h}\left[\left(\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right)^2\right]}}\\
@@ -1170,7 +1111,7 @@ Concretely, using the squared signed Bellman-error expectation in Definition~\re
     &\lesssim \sqrt{H^4\beta c_{\off}^*(\gF) T^2/N_{\off}}.
 \end{align*}
 We use the single-policy concentrability coefficient to bound the squared residual ratio $$\frac{\E_{\pi^*}\left[\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right]^2}{\E_{\mu_h}\left[\left(\gT_hf_{h+1}^{(t)} - f_h^{(t)}\right)^2\right]} \leq \max_{h\in[H]}\sup_{f \in \gF} \frac{\E_{\pi^*}\left[f_h-\gT_hf_{h+1} \right]^2}{\E_{\mu_h}[\left(f_h-\gT_h f_{h+1}\right)^2]} = c_{\off}^*(\gF),$$
-The sign change disappears after squaring. Terms with zero denominator are interpreted using the convention in Definition~\ref{defn:spc}.
+The sign change disappears after squaring. Terms with zero denominator are interpreted using the convention in the definition of single-policy concentrability in \citet{tan2026learning}.
 
 
 
@@ -1218,17 +1159,8 @@ The lower concentration bound therefore gives $B(f_h^{(t)},f_{h+1}^{(t)})\le2C_0
 
 
 \subsection{Critic-Tilted Pretrained Policy and Denoising Regression}
-\label{app:pretrained-gibbs-bc}
-\label{prop:gibbs-cloning}
-\label{app:favorable-actions}
-\label{app:gibbs-neural-fitting}
-\label{prop:gibbs-neural-fit}
-\label{eq:gibbs-neural-fit}
-\label{lem:gibbs-neural-sampler}
-\label{eq:gibbs-neural-W1}
-\label{cor:gibbs-softmax-approximation}
 
-\aigen{The analysis of cloning a critic-tilted pretrained Gibbs target and learning the resulting denoising predictor over a finite neural approximation family appears in Appendix~I of \citet{tan2026learning}.}
+The analysis of cloning a critic-tilted pretrained Gibbs target and learning the resulting denoising predictor over a finite neural approximation family is given in \citet{tan2026learning}.
 
 \section{Miscellaneous Lemmas}
 

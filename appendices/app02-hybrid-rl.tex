@@ -1,7 +1,7 @@
 \chapter{PROOFS AND SUPPLEMENTARY DETAILS FOR CHAPTER~\ref{ch:hybrid-rl}}
 \label{app:ch02}
 
-This appendix contains the complete proofs, unabridged algorithmic descriptions, technical lemmas, and supplementary experimental figures for Chapter~\ref{ch:hybrid-rl}, organized into two parts corresponding to Sections~\ref{sec:ch02-gfa-setup}--\ref{sec:ch02-gfa-sims} \citep{tan2024natural} and Sections~\ref{sec:ch02-lin-intro}--\ref{sec:ch02-lin-discussion} \citep{tan2024hybrid}.
+This appendix contains the proof of Theorem~\ref{thm:ch02-regret_bound} and detailed algorithmic descriptions for Chapter~\ref{ch:hybrid-rl}. The remaining proofs, technical lemmas, and supplementary experimental figures are provided in \citet{tan2024natural,tan2024hybrid}, as specified below.
 
 % =========================================================================
 % PART 1 PROOFS: GENERAL FUNCTION APPROXIMATION
@@ -76,19 +76,9 @@ By Lemma~\ref{lem:ch02-good_event}, the second factor is bounded by
 Combining the online and offline bounds and setting $\rho = 1/N$ yields Theorem~\ref{thm:ch02-regret_bound}.
 \end{proof}
 
-\section{Additional Proofs and Figures for Sections~\ref{sec:ch02-gfa-complexity}--\ref{sec:ch02-gfa-sims}}
-\label{app:ch02-sec_proofs}
-\label{defn:ch02-DE_dim}
-\label{lem:ch02-restricted-elliptic}
-\label{lem:ch02-general_SEC}
-\label{app:ch02-case_studies}
-\label{app:ch02-general_case}
-\label{app:ch02-experiments}
-\label{fig:ch02-tabular-visits}
-\label{fig:ch02-reward-tabular}
-\label{fig:ch02-reward-linear}
+\section{Sources for Additional Proofs and Figures}
 
-\aigen{The restricted sequential extrapolation coefficient bounds, proofs for the tabular, linear, and block MDP case studies (Propositions~\ref{prop:ch02-case_tabular}--\ref{prop:ch02-BMDP_bound}) and the general hybrid recipe (Proposition~\ref{prop:ch02-general_recipe}), and supplementary experimental figures for Section~\ref{sec:ch02-gfa-sims} appear in Appendices~B--F of \citet{tan2024natural} (\texttt{arXiv:2403.09701}).}
+The restricted sequential extrapolation coefficient bounds, proofs for the tabular, linear, and block MDP case studies (Propositions~\ref{prop:ch02-case_tabular}--\ref{prop:ch02-BMDP_bound}) and the general hybrid recipe (Proposition~\ref{prop:ch02-general_recipe}), and supplementary experimental figures for Section~\ref{sec:ch02-gfa-sims} appear in Appendices~B--F of \citet{tan2024natural} (\texttt{arXiv:2403.09701}).
 
 % =========================================================================
 % PART 2 PROOFS: LINEAR MDPS (Tan, Fan, Wei 2024)
@@ -121,6 +111,14 @@ In Algorithms~\ref{alg:ch02-rappel-full} and~\ref{alg:ch02-hyrule-full}, we pres
             \State Set $\widehat{\boldsymbol{\Lambda}}_{i,h} \gets \boldsymbol{\Lambda}_{T_i+1}$, $\mathfrak{D}_i \gets \bigcup_{t=0}^{T_i}\mathfrak{D}_t$, $\boldsymbol{\Lambda}_h = \widehat{\boldsymbol{\Lambda}}_{i,h}$, $\gD_{\on} = \mathfrak{D}_i$.
             \If{$f_i(\widehat{\boldsymbol{\Lambda}}_{i,h})\leq K_iT_i\tau$} \textbf{break} \EndIf
         \EndFor
+    \algstore{rappel-layout}
+    \end{algorithmic}
+\end{algorithm}
+\begin{algorithm}[p]
+    \ContinuedFloat
+    \caption{Unabridged Online-to-Offline Hybrid RL (continued)}
+    \begin{algorithmic}[1]
+    \algrestore{rappel-layout}
         \State \textbf{Planning Phase:} Split $\gD_{\off} \cup \{\gD^{(N_{\on})}_h\}_{h \in [H]}$ into $\gD$ and $\gD'$. On $\gD'$, compute reference variance estimators \citep{xiong2023nearly}:
         \begin{align*}
             \widetilde{\beta}_{h, 2} &= \argmin_{\beta \in \mathbb{R}^d} \sum_{\tau \in \mathcal{D}^{\prime}}\left[\left\langle\phi(s_h^\tau, a_h^\tau), \beta\right\rangle-\big(\widehat{V}_{h+1}^{\prime}(s_{h+1}^\tau)\big)^2\right]^2+\lambda\|\beta\|_2^2, \\
@@ -162,7 +160,7 @@ In Algorithms~\ref{alg:ch02-rappel-full} and~\ref{alg:ch02-hyrule-full}, we pres
                 \State Compute $\sigma_{t, h}=\sqrt{\left[\overline{\mathbb{V}}_{t, h} V_{t, h+1}\right]\!\left(s_h^{(t)}, a_h^{(t)}\right)+E_{t, h}+D_{t, h}+H}$, where
                 \begin{align*}
                     E_{t, h} &= \min \left\{\widetilde{\beta}\left\|\boldsymbol{\Sigma}_{t, h}^{-1 / 2} \boldsymbol{\phi}(s_h^{(t)}, a_h^{(t)})\right\|_2, H^2\right\}+\min \left\{2 H \bar{\beta}\left\|\boldsymbol{\Sigma}_{t, h}^{-1 / 2} \boldsymbol{\phi}(s_h^{(t)}, a_h^{(t)})\right\|_2, H^2\right\}, \\
-                    D_{t, h} &= \min \left\{4 d^3 H^2 \left(\widehat{\mathbf{w}}_{t, h}^{\top} \boldsymbol{\phi}(s_h^{(t)}, a_h^{(t)})-\widecheck{\mathbf{w}}_{t, h}^{\top} \boldsymbol{\phi}(s_h^{(t)}, a_h^{(t)}) + 2 \bar{\beta} \sqrt{\boldsymbol{\phi}(s_h^{(t)}, a_h^{(t)})^{\top} \boldsymbol{\Sigma}_{t, h}^{-1} \boldsymbol{\phi}(s_h^{(t)}, a_h^{(t)})}\right), d^3 H^3\right\}.
+                    D_{t, h} &= \min \Bigl\{4 d^3 H^2 \Bigl(\widehat{\mathbf{w}}_{t, h}^{\top} \boldsymbol{\phi}(s_h^{(t)}, a_h^{(t)})-\widecheck{\mathbf{w}}_{t, h}^{\top} \boldsymbol{\phi}(s_h^{(t)}, a_h^{(t)}) \\ &\qquad{}+ 2 \bar{\beta} \sqrt{\boldsymbol{\phi}(s_h^{(t)}, a_h^{(t)})^{\top} \boldsymbol{\Sigma}_{t, h}^{-1} \boldsymbol{\phi}(s_h^{(t)}, a_h^{(t)})}\Bigr), d^3 H^3\Bigr\}.
                 \end{align*}
                 \State Set ${\bar{\sigma}}_{t, h} \leftarrow \max \left\{\sigma_{t, h}, \sqrt{H}, 2 d^3 H^2\left\|\boldsymbol{\phi}\!\left(s_h^{(t)}, a_h^{(t)}\right)\right\|_{\boldsymbol{\Sigma}_{t, h}^{-1}}^{1 / 2}\right\}$.
                 \State Update $\boldsymbol{\Sigma}_{t+1, h}=\boldsymbol{\Sigma}_{t, h}+\bar{\sigma}_{t, h}^{-2} \boldsymbol{\phi}\!\left(s_h^{(t)}, a_h^{(t)}\right) \boldsymbol{\phi}\!\left(s_h^{(t)},a_h^{(t)}\right)^{\top}$.
@@ -172,19 +170,6 @@ In Algorithms~\ref{alg:ch02-rappel-full} and~\ref{alg:ch02-hyrule-full}, we pres
     \end{algorithmic}
 \end{algorithm}
 
-\section{Proofs and Technical Lemmas for Sections~\ref{sec:ch02-lin-pac}--\ref{sec:ch02-lin-regret}}
-\label{app:ch02-hybridoffline}
-\label{lem:ch02-cov-bound}
-\label{app:ch02-proof-cor-rappel-tab}
-\label{app:ch02-hybridonline}
-\label{lem:ch02-hybridoffline-sumbonuses}
-\label{lem:ch02-hybridoffline-concentrability}
-\label{lem:ch02-hybridonline-sumbonuses-xon}
-\label{app:ch02-misc}
-\label{lem:ch02-optcov-correct}
-\label{lem:ch02-total-variance-concentration}
-\label{lem:ch02-hole-digging}
-\label{lem:ch02-zhou2022-B1-modified}
-\label{lem:ch02-4.1}
+\section{Sources for the Linear MDP Proofs and Technical Lemmas}
 
-\aigen{Building on the proof sketches in Sections~\ref{sec:ch02-lin-pac} and~\ref{sec:ch02-lin-regret}, the complete proofs of Lemma~\ref{lem:ch02-cov-linear}, Theorem~\ref{thm:ch02-hybridoffline}, Corollary~\ref{cor:ch02-rappel-tabular}, and Theorem~\ref{thm:ch02-hybridonline}, together with the supporting projected elliptical potential and variance-truncation lemmas, appear in Appendices~C--F of \citet{tan2024hybrid} (\texttt{arXiv:2408.04526}).}
+Building on the proof sketches in Sections~\ref{sec:ch02-lin-pac} and~\ref{sec:ch02-lin-regret}, the complete proofs of Lemma~\ref{lem:ch02-cov-linear}, Theorem~\ref{thm:ch02-hybridoffline}, Corollary~\ref{cor:ch02-rappel-tabular}, and Theorem~\ref{thm:ch02-hybridonline}, together with the supporting projected elliptical potential and variance-truncation lemmas, appear in Appendices~B--G of \citet{tan2024hybrid}.

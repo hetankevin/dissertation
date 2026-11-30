@@ -1,24 +1,24 @@
 \chapter{PROOFS AND SUPPLEMENTARY DETAILS FOR CHAPTER~\ref{ch:pomdp-control}}
 \label{app:pomdp-control}
 
-\aigen{This appendix contains the complete belief-tree planner pseudocode (Algorithms~\ref{alg:mctq} and \ref{alg:simulate}), the practical state-rollout deep RL instantiation (Algorithm~\ref{alg:pf_mcts_practical}), the proofs of the four-way regret decomposition and special-case QMDP structural bias bounds, environment specifications and posterior diagnostics for Double-Integrator LQR and HeartSteps, hyperparameter tables, and the camera-ready validation and ablation studies for Chapter~\ref{ch:pomdp-control}.}
+This appendix contains the complete belief-tree planner pseudocode (Algorithms~\ref{alg:mctq} and \ref{alg:simulate}) and the main four-way regret analysis for Chapter~\ref{ch:pomdp-control}. The practical deep RL instantiation, benchmark specifications, posterior diagnostics, hyperparameter tables, additional structural-bias results, and validation and ablation studies are provided in \citet{tan2026pomdp}.
 
 
-\section[Finite-Depth Belief-Tree Planning Subroutine]{\aigen{Finite-Depth Belief-Tree Planning Subroutine (Algorithm~\ref{alg:mctq})}}
+\section[Finite-Depth Belief-Tree Planning Subroutine]{Finite-Depth Belief-Tree Planning Subroutine (Algorithm~\ref{alg:mctq})}
 \label{app:mctq}
 
-We describe the full finite-depth Monte Carlo belief-tree planning subroutine with QMDP leaves (\aigen{Algorithm~\ref{alg:mctq}}) referenced in Algorithm~\ref{alg:pf_mcts}.
-\aigen{Algorithm~\ref{alg:mctq}} estimates the depth-$d$ belief-tree action-value $Q_{\theta,d}(b^J,a)$ defined in~\eqref{eq:Qd_def} by Monte Carlo tree search on the particle belief.
+We describe the full finite-depth Monte Carlo belief-tree planning subroutine with QMDP leaves (Algorithm~\ref{alg:mctq}) referenced in Algorithm~\ref{alg:pf_mcts}.
+Algorithm~\ref{alg:mctq} estimates the depth-$d$ belief-tree action-value $Q_{\theta,d}(b^J,a)$ defined in~\eqref{eq:Qd_def} by Monte Carlo tree search on the particle belief.
 It is inspired by the POMCP framework~\citep{silver2010monte}, with three departures: internal actions are drawn uniformly at random rather than by UCB1, every simulation descends to the full depth $d$, and values are computed by a bottom-up dynamic programming (DP) backup after all simulations complete.
 
 \paragraph{Overview.}
-Given the current particle belief $b^J=\frac{1}{J}\sum_{j=1}^J\delta_{s_j}$, model $\theta$, search depth $d$, simulation budget $N$ per root action, and a precomputed fully observable Q-function $Q_\theta^{\star,S}$ (e.g., from value iteration), \aigen{Algorithm~\ref{alg:mctq}} estimates $Q_{\theta,d}(b^J,a)$ for each root action $a\in\gA$ separately (round-robin), so that every root action receives exactly $N$ simulations.
+Given the current particle belief $b^J=\frac{1}{J}\sum_{j=1}^J\delta_{s_j}$, model $\theta$, search depth $d$, simulation budget $N$ per root action, and a precomputed fully observable Q-function $Q_\theta^{\star,S}$ (e.g., from value iteration), Algorithm~\ref{alg:mctq} estimates $Q_{\theta,d}(b^J,a)$ for each root action $a\in\gA$ separately (round-robin), so that every root action receives exactly $N$ simulations.
 For each root action $a$, each simulation samples a particle $s_j$ from $b^J$, takes the fixed root action $a$ to obtain a child state $s'\sim P_\theta(\cdot\mid s_j,a)$ and observation $o\sim Z_\theta(\cdot\mid s')$, and then descends the search tree $T_a$ from the child node $(a,o)$ down to depth $d$, selecting actions uniformly at random at each internal node.
 Nodes are created the first time a simulation passes through them, and every node on the path records the simulated state.
 After all $N$ simulations complete, a bottom-up DP backup computes value estimates: at each depth-$d$ leaf, the QMDP value of its accumulated particles; at each internal node, $\hat V(v)=\max_{a'}\hat Q(v,a')$, where $\hat Q(v,a')$ is the empirical mean of $r+\gamma\hat V(\text{child})$ over the simulations that selected $a'$ at $v$.
 The root estimate $\widehat Q(b^J,a)$ is the same empirical mean at the root.
 
-Like POMCP~\citep{silver2010monte}, \aigen{Algorithm~\ref{alg:mctq}} indexes its search trees by action-observation histories $h=(a_1,o_1,\ldots,a_k,o_k)$ rather than by explicit beliefs, and represents the belief at each node implicitly by the collection of states simulated through that node.
+Like POMCP~\citep{silver2010monte}, Algorithm~\ref{alg:mctq} indexes its search trees by action-observation histories $h=(a_1,o_1,\ldots,a_k,o_k)$ rather than by explicit beliefs, and represents the belief at each node implicitly by the collection of states simulated through that node.
 The round-robin over root actions is needed because the regret analysis (Lemma~\ref{lem:delta_bound_main}) requires uniformly good estimates $\widehat Q(b^J,a)$ for \emph{all} $a\in\gA$.
 The analysis (Proposition~\ref{prop:mc_concentration}) uses two properties of the internal action-selection rule $\pi$, i.e., the rule that picks actions at nodes below the root within one planning call:
 \begin{enumerate}
@@ -52,7 +52,7 @@ At depth-$d$ leaf nodes (remaining depth $\ell=0$), the QMDP value of the accumu
 \begin{equation}\label{eq:qmdp_leaf_eval}
 \bar V_\theta^{\star,S}(B(v)):=\max_{a'\in\gA}\frac{1}{|B(v)|}\sum_{s\in B(v)}Q_\theta^{\star,S}(s,a').
 \end{equation}
-This takes the max \emph{outside} the average over states, choosing a single action for all particles---exactly the QMDP approximation $\bar V_\theta^{\star,S}$ from~\eqref{eq:U0_def}. This is distinct from the per-state evaluation $\frac{1}{|B(v)|}\sum_s\max_{a'}Q_\theta^{\star,S}(s,a')$, which would compute the linear surrogate $\widetilde V_\theta^{\star}$ instead. Using~\eqref{eq:qmdp_leaf_eval} ensures the algorithm matches the theoretical target $\bar V_{\theta,d}^{\star,S}=\gT_\theta^d\bar V_\theta^{\star,S}$ analyzed in Section~\ref{sec:analysis}.
+This takes the max \emph{outside} the average over states, choosing a single action for all particles -- exactly the QMDP approximation $\bar V_\theta^{\star,S}$ from~\eqref{eq:U0_def}. This is distinct from the per-state evaluation $\frac{1}{|B(v)|}\sum_s\max_{a'}Q_\theta^{\star,S}(s,a')$, which would compute the linear surrogate $\widetilde V_\theta^{\star}$ instead. Using~\eqref{eq:qmdp_leaf_eval} ensures the algorithm matches the theoretical target $\bar V_{\theta,d}^{\star,S}=\gT_\theta^d\bar V_\theta^{\star,S}$ analyzed in Section~\ref{sec:analysis}.
 
 \paragraph{Simulation procedure.}
 For each root action $a$, each of the $N$ simulations proceeds as follows.
@@ -89,7 +89,7 @@ When $d=0$ no tree is built and $\widehat Q(b^J,a)=\frac1J\sum_{j=1}^J Q_\theta^
 The full procedure is given in Algorithms~\ref{alg:mctq} and~\ref{alg:simulate}.
 
 \begin{algorithm}[t]
-\caption[Finite-depth Monte Carlo belief-tree planning with QMDP leaf bootstrapping]{\aigen{Finite-Depth Monte Carlo Belief-Tree Planning with QMDP Leaf Bootstrapping}}
+\caption[Finite-depth Monte Carlo belief-tree planning with QMDP leaf bootstrapping]{Finite-Depth Monte Carlo Belief-Tree Planning with QMDP Leaf Bootstrapping}
 \label{alg:mctq}
 \begin{algorithmic}[1]
 \Require model $\theta$; particle belief $b^J=\frac{1}{J}\sum_{j=1}^J\delta_{s_j}$; depth $d$; simulations per action $N$; MDP Q-function $Q_\theta^{\star,S}$
@@ -143,7 +143,7 @@ At each depth-$d$ leaf, $\bar V_\theta^{\star,S}(B(v))\to\bar V_\theta^{\star,S}
 Since the root action is fixed and states are sampled from $b^J$, the backed-up estimate $\widehat Q(b^J,a)\to Q_{\theta,d}^{\phi}(b^J,a)$ for each $a\in\gA$.
 Proposition~\ref{prop:mc_concentration} quantifies the rate.
 
-When $d=0$, no tree search is performed and the planner returns $\max_a\frac{1}{J}\sum_j Q_\theta^{\star,S}(s_j,a)$---exactly the QMDP value $\bar V_\theta^{\star,S}(b^J)$.
+When $d=0$, no tree search is performed and the planner returns $\max_a\frac{1}{J}\sum_j Q_\theta^{\star,S}(s_j,a)$ -- exactly the QMDP value $\bar V_\theta^{\star,S}(b^J)$.
 When $d\to\infty$, the tree-search value converges to $Q_\theta^{\star,B}(b^J,a)$.
 
 \paragraph{Computational cost.}
@@ -163,17 +163,9 @@ The proof is written for uniform selection; for a rule satisfying (S1)--(S2), it
 
 \section{Practical Instantiation and Benchmark Specifications}
 \label{ch08:app:experiments}
-\label{alg:pf_mcts_practical}
-\label{app:lqr}
-\label{fig:lqr-snapshot}
-\label{fig:lqr-posterior}
-\label{fig:lqr-belief-mean}
-\label{app:heartsteps}
-\label{fig:heartsteps-all}
-\label{fig:heartsteps-snapshot}
-\label{fig:heartsteps-posterior}
 
-\aigen{Extended related work on belief-space planning and particle filtering, the practical deep reinforcement learning instantiation (Algorithm~\ref{alg:pf_mcts_practical}), and full environment specifications, posterior diagnostics, and hyperparameter tables for the Double-Integrator LQR, HeartSteps, and MuJoCo benchmarks appear in Appendices~A and~C of \citet{tan2026pomdp}.}
+
+Extended related work on belief-space planning and particle filtering, the practical deep reinforcement learning instantiation, and full environment specifications, posterior diagnostics, and hyperparameter tables for the Double-Integrator LQR, HeartSteps, and MuJoCo benchmarks appear in Appendices~A and~C of \citet{tan2026pomdp}.
 
 \section{Detailed Error Analysis and Proofs}
 \label{app:proofs}
@@ -827,7 +819,7 @@ We work under Assumption~\ref{aspt:particle_error} throughout. Write $b_t:=b_t^{
     \;\le\;
     \frac{4\,d(p)^{1/p}\,M\,g_{\max}}{\varepsilon_{\mathrm{mix}}^3\,g_{\min}\,\sqrt{J}},
     \end{equation}
-    where $d(p)^{1/p}=O(\sqrt{p})$, so $\eta_t^J(f)-\eta_t(f)$ is sub-Gaussian with parameter $\sigma^2=O(M^2 g_{\max}^2/(\varepsilon_{\mathrm{mix}}^6 g_{\min}^2 J))$. The bound is uniform over $t$.
+    where $d(p)^{1/p}=O(\sqrt{p})$, so $\eta_t^J(f)-\eta_t(f)$ is sub-Gaussian with parameter\[\sigma^2=O(M^2 g_{\max}^2/(\varepsilon_{\mathrm{mix}}^6 g_{\min}^2 J)).\] The bound is uniform over $t$.
     \end{prop}
 
     \begin{proof}
@@ -876,7 +868,7 @@ We work under Assumption~\ref{aspt:particle_error} throughout. Write $b_t:=b_t^{
     \frac{4\,d(p)^{1/p}\,g_{\max}^{\ell+1}\,V_{\max}}{\varepsilon_{\mathrm{mix}}^3\,g_{\min}\,\sqrt{J}}
     =:\sigma_\ell\,d(p)^{1/p}.
     \end{equation}
-    Since $d(p)^{1/p}\le C_0\sqrt{p}$ (Corollary~\ref{cor:pf_test_fn}), $b_t^J(f)-b_t(f)$ is sub-Gaussian with parameter $\sigma_\ell^2$.
+    Since $d(p)^{1/p}\le C_0\sqrt{p}$ (Proposition~\ref{cor:pf_test_fn}), $b_t^J(f)-b_t(f)$ is sub-Gaussian with parameter $\sigma_\ell^2$.
 
     \emph{Covering-number argument.} For $N$ sub-Gaussian random variables with common parameter $\sigma^2$:
     \begin{equation}\label{eq:max_ineq}
@@ -924,7 +916,7 @@ For the tail:
 \begin{equation}\label{eq:tail_case1}
 \gamma^{H_{\mathrm{pf}}}=\gamma^{\log(4V_{\max}\sqrt{J})/\log r}=(4V_{\max}\sqrt{J})^{-\log(1/\gamma)/\log r}=(4V_{\max})^{-1/\kappa_{\mathrm{pf}}}\cdot J^{-\frac{1}{2\kappa_{\mathrm{pf}}}},
 \end{equation}
-where $\kappa_{\mathrm{pf}}=\log r/\log(1/\gamma)>1$. Substituting $c_1=4g_{\max}V_{\max}/(\varepsilon_{\mathrm{mix}}^3 g_{\min})$, $H_{\mathrm{pf}}=\lceil\log(4V_{\max}\sqrt{J})/\log r\rceil$, and using $\log(2\gN_\Theta(1/T)\,|\gA|^{H_{\mathrm{pf}}})\le\log(2\gN_\Theta(1/T))+H_{\mathrm{pf}}\log|\gA|$, the total (sum $+$ tail) is
+where $\kappa_{\mathrm{pf}}=\log r/\log(1/\gamma)>1$. Substituting\[c_1=4g_{\max}V_{\max}/(\varepsilon_{\mathrm{mix}}^3 g_{\min}),\qquad H_{\mathrm{pf}}=\lceil\log(4V_{\max}\sqrt{J})/\log r\rceil,\] and using\[\log(2\gN_\Theta(1/T)\,|\gA|^{H_{\mathrm{pf}}})\le\log(2\gN_\Theta(1/T))+H_{\mathrm{pf}}\log|\gA|,\] the total (sum $+$ tail) is
 \begin{align}
 \E\bigl[d_Q^{\mathrm{(II)}}\bigr]
 &\;\le\;
@@ -1016,7 +1008,7 @@ Let $\PP_{\theta,H}^\pi$ denote the length-$H$ trajectory distribution under $(\
 \begin{equation}\label{eq:conf_set}
 \gC_k:=\bigl\{\theta\in\Theta:\gL_{T_k}(\theta)\ge \gL_{T_k}(\bar\theta_k)-\beta\bigr\},
 \end{equation}
-where $\gL_{T_k}$ is the log-likelihood over epochs $1,\ldots,k-1$. By construction $\bar\theta_k\in\gC_k$, and $\theta^\star\in\gC_k$ for all $k$ w.h.p.\ when $\beta\ge c_0\log[\gN_\Theta(1/T)T/\delta_{\mathrm{opt}}]$~\citep[Prop.~B.1]{liu2023optimistic}.
+where $\gL_{T_k}$ is the log-likelihood over epochs $1,\ldots,k-1$. By construction $\bar\theta_k\in\gC_k$, and $\theta^\star\in\gC_k$ for all $k$ w.h.p.\ when $\beta\ge c_0\log[\gN_\Theta(1/T)T/\delta_{\mathrm{opt}}]$~\citep[Prop.~B.1]{liu2023optimisticmle}.
 
 \begin{prop}[Likelihood-to-$\ell_1$ concentration]\label{prop:lik_to_l1}
 There exists $c>0$ such that w.p.\ $\ge 1-\delta$, simultaneously for all $n\in[T]$ and all $\theta\in\Theta$ with $\gL_n(\theta)\ge\gL_n(\theta^\star)-\beta$:
@@ -1030,7 +1022,7 @@ c\,\beta_T,
 \end{prop}
 
 \begin{proof}
-The episodic version is given by~\citet[Prop.~B.2]{liu2023optimistic}. We transfer to the online setting via a blocking argument: partition the trajectory into $\lfloor T/(2H)\rfloor$ blocks of length $2H$, each split into a burn-in half and a data half. Choose $H$ so that
+The episodic version is given by~\citet[Prop.~B.2]{liu2023optimisticmle}. We transfer to the online setting via a blocking argument: partition the trajectory into $\lfloor T/(2H)\rfloor$ blocks of length $2H$, each split into a burn-in half and a data half. Choose $H$ so that
 \[
 \rho^H = (1-\varepsilon_{\mathrm{mix}}g_{\min}/g_{\max})^H \;\le\; 1/T^2,
 \qquad\text{i.e.,}\quad
@@ -1147,7 +1139,7 @@ Summing over $k=0,\ldots,H-1$ yields~\eqref{eq:coverage_bound}.\qedhere
 \end{proof}
  
 % \begin{rmk}
-% Without the Doeblin condition, the coverage constant would scale as $(|\gA|/\varepsilon)^H$ from a pure propensity-score argument (bounding $\prod_t\pi(a_t)/\pi_\varepsilon(a_t)$). The Doeblin condition reduces this to $O(H\,|\gA|/\varepsilon)$ because the state-space mixing ensures that the effect of each action choice does not compound multiplicatively across steps. Since $H=O(\log T)$, the coverage constant is $O(|\gA|\log T/\varepsilon)$ --- logarithmic in $T$ and linear in $|\gA|/\varepsilon$.
+% Without the Doeblin condition, the coverage constant would scale as $(|\gA|/\varepsilon)^H$ from a pure propensity-score argument (bounding $\prod_t\pi(a_t)/\pi_\varepsilon(a_t)$). The Doeblin condition reduces this to $O(H\,|\gA|/\varepsilon)$ because the state-space mixing ensures that the effect of each action choice does not compound multiplicatively across steps. Since $H=O(\log T)$, the coverage constant is $O(|\gA|\log T/\varepsilon)$  --  logarithmic in $T$ and linear in $|\gA|/\varepsilon$.
 % \end{rmk}
 
 \begin{lem}[Simulation lemma]\label{lem:simulation}
@@ -1261,7 +1253,7 @@ Term~(C) achieves $\widetilde O(\sqrt{T})$; the $T^{3/4}$ rate is driven by the 
 \end{proof}
 
 % \begin{rmk}[Recovering $\widetilde O(\sqrt{T})$]
-% The $T^{3/4}$ rate arises from the $1/\varepsilon$ blow-up in the coverage transfer (Lemma~\ref{lem:coverage}) needed for term~(A). This can be avoided by using an \emph{optimistic} model selection rule: choosing $\tilde\theta_t:=\arg\max_{\theta\in\gC_t}V_\theta^{\star,B}(b_t)$ ensures $\text{(A)}_t\le 0$, leaving only term~(C)$=\widetilde O(\sqrt{T})$. This approach, used in~\cite{liu2023optimistic}, requires solving an optimistic planning problem at each model update, which is computationally more expensive than the $\varepsilon$-greedy approach.
+% The $T^{3/4}$ rate arises from the $1/\varepsilon$ blow-up in the coverage transfer (Lemma~\ref{lem:coverage}) needed for term~(A). This can be avoided by using an \emph{optimistic} model selection rule: choosing $\tilde\theta_t:=\arg\max_{\theta\in\gC_t}V_\theta^{\star,B}(b_t)$ ensures $\text{(A)}_t\le 0$, leaving only term~(C)$=\widetilde O(\sqrt{T})$. This approach, used in~\cite{liu2023optimisticmle}, requires solving an optimistic planning problem at each model update, which is computationally more expensive than the $\varepsilon$-greedy approach.
 % \end{rmk}
  
 
@@ -1285,7 +1277,7 @@ The total regret is:
 \begin{equation}\label{eq:eps_schedule}
 \mathrm{Reg}_T = \widetilde O\!\left(\frac{K_{\mathrm{cov}}^{1/2}\,R_{\max}\,T^{3/4}}{(1-\gamma)^{3/2}}\right) + \frac{C_{\mathrm{pf}}\,R_{\max}\,T}{(1-\gamma)^2}\cdot J^{-\frac{1}{2\kappa_{\mathrm{pf}}}} + \frac{C_{\mathrm{mc}}\,R_{\max}\,T}{(1-\gamma)^2\sqrt{N}} + \frac{2\gamma^{d+1}}{(1-\gamma)^2}\sum_t\Xi_{\bar\theta_{k(t)}}.
 \end{equation}
-The $T^{3/4}$ rate is driven by the $1/\varepsilon$ coverage transfer for term~(A). Using optimistic model selection ($\tilde\theta_t:=\arg\max_{\theta\in\gC_t}V_\theta^{\star,B}$) eliminates term~(A) and recovers $\widetilde O(\sqrt{T})$ from term~(C) alone, at the cost of solving an optimistic planning problem~\citep{liu2023optimistic}.
+The $T^{3/4}$ rate is driven by the $1/\varepsilon$ coverage transfer for term~(A). Using optimistic model selection ($\tilde\theta_t:=\arg\max_{\theta\in\gC_t}V_\theta^{\star,B}$) eliminates term~(A) and recovers $\widetilde O(\sqrt{T})$ from term~(C) alone, at the cost of solving an optimistic planning problem~\citep{liu2023optimisticmle}.
 
 A constant $\varepsilon$ gives the same $\widetilde O(T^{3/4})$ rate after optimization and may be preferable when $T$ is unknown.
 
@@ -1295,34 +1287,6 @@ A constant $\varepsilon$ gives the same $\widetilde O(T^{3/4})$ rate after optim
 
 \section{Offline Coverage, Structural Bias Bounds, Case Studies, and Ablations}
 \label{app:offline_coverage}
-\label{def:spc}
-\label{eq:coff_def}
-\label{prop:offline_regret}
-\label{eq:offline_regret}
-\label{eq:hist_l1_hybrid}
-\label{eq:A_single_policy}
-\label{app:variance_proofs}
-\label{aspt:value_embedding}
-\label{lem:mean_belief_value}
-\label{eq:mean_belief_approx}
-\label{eq:upper_step1}
-\label{eq:taylor_remainder}
-\label{eq:lemma_upper}
-\label{eq:lemma_lower}
-\label{prop:variance_qmdp_bias}
-\label{eq:variance_xi_bound}
-\label{eq:tV_upper}
-\label{app:case_study_proofs}
-\label{cor:lqg}
-\label{sec:app08-validation-details}
-\label{fig:ch08_bound_scaling}
-\label{sec:app08-stress-tests}
-\label{fig:ch08_stress_tests}
-\label{tab:ch08_active_sensing}
-\label{tab:ch08_box_search}
-\label{sec:app08-planner-comparison}
-\label{tab:ch08_planner_comp}
-\label{sec:app08-ant-full}
-\label{fig:ch08_ant_full}
 
-\aigen{The greedy-exploitation regret analysis under offline single-policy concentrability (Proposition~\ref{prop:offline_regret}), the posterior-variance curvature bound on the QMDP leaf value bias (Proposition~\ref{prop:variance_qmdp_bias}), the closed-form LQG and contextual MDP case studies (Corollary~\ref{cor:lqg}), and the empirical regret-decomposition audits, stress tests, and depth-$d$ planner ablations appear in Appendices~D.7--D.9 and~E of \citet{tan2026pomdp}.}
+
+The greedy-exploitation regret analysis under offline single-policy concentrability, the posterior-variance curvature bound on the QMDP leaf value bias, the closed-form LQG and contextual MDP case studies, and the empirical regret-decomposition audits, stress tests, and depth-$d$ planner ablations appear in Appendices~D.7--D.9 and~E of \citet{tan2026pomdp}.
