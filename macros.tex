@@ -7,6 +7,12 @@
 \usepackage{accents}
 \usepackage{nicefrac}
 \usepackage{microtype}
+\usepackage[section]{placeins}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.6}
+\setlength{\emergencystretch}{1em}
 \usepackage{xcolor}
 \usepackage{enumitem}
 \usepackage{subcaption}
@@ -836,17 +842,13 @@ boxsep=0.1pt,left=0pt,right=0pt,top=0pt,bottom=0pt}}
 \newcommand\editAncestorDefinition{Here, $X_{1:N,j}^{A,F,\theta}$ is the ancestral trajectory of $X_{N,j}^{F,\theta}$ at times $t_1,\dots,t_N$.}
 \newcommand\editPlugAndPlay{Plug-and-play methods are necessary when transition densities are not available, but can have advantages even when they are. The plug-and-play property avoids difficulties arising when the full latent transition densities at different parameter values are mutually singular \citep{roberts01,karppinen24}. The plug-and-play property also facilitates the development of statistical software applicable to a broad class of POMP models.}
 
-% Draft markup macros:
-% - \aigen{...} and \begin{aigenblock}...\end{aigenblock} render newly drafted prose in green
-% - \todoresolve{...} renders caveats and items to resolve in BOLD RED ALL CAPS
+% Draft annotations are disabled in the submission version.
+% Compatibility definitions preserve existing prose and omit editorial notes.
 \newif\ifdraftmarkup
-\draftmarkuptrue
-\definecolor{draftgreen}{RGB}{0,135,50}
-\definecolor{caveatred}{RGB}{204,0,0}
-\newcommand{\aigen}[1]{\ifdraftmarkup{\color{draftgreen}#1}\else#1\fi}
-\newenvironment{aigenblock}{\ifdraftmarkup\color{draftgreen}\fi}{}
-\newcommand{\todoresolve}[1]{\ifdraftmarkup{\color{caveatred}\textbf{[RESOLVE: #1]}}\else\fi}
-
+\draftmarkupfalse
+\newcommand{\aigen}[1]{#1}
+\newenvironment{aigenblock}{}{}
+\newcommand{\todoresolve}[1]{}
 
 
 % Additional Chapter 4 Part II macros
@@ -879,8 +881,6 @@ boxsep=0.1pt,left=0pt,right=0pt,top=0pt,bottom=0pt}}
 \providecommand\suppSecProofTriangularArrays{\ref{sec:app07-s4}}
 \providecommand\suppSecProofConsistency{\ref{sec:app07-s5}}
 \providecommand\suppSecProofBiasVar{\ref{sec:app07-s6}}
-\providecommand\suppSecBayesFigs{\ref{sec:app07-s8}}
-\providecommand\suppSecAlgorithmicParameters{\ref{sec:app07-s9}}
 \providecommand\thmMopFunctionalForms{\ref{thm:mop-functional-forms}}
 \providecommand\thmMopConvergence{\ref{thm:mop-convergence}}
 \providecommand\thmMopTargeting{\ref{thm:mop-targeting}}
