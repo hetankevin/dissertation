@@ -1,25 +1,27 @@
 \chapter{STATISTICAL INFERENCE FOR BOOSTED REGRESSION AND ADDITIVE MODELS}
 \label{ch:boosting-inference}
 
-\aigen{\emph{This chapter is based on joint work with Haimo Fang and Giles Hooker \citep{fang2025statistical} (Part~I: Haimo Fang, Kevin Tan, and Giles Hooker, ``Statistical Inference for Gradient Boosting Regression,'' Advances in Neural Information Processing Systems 38, 2025) and joint work with Haimo Fang, Jonathan Pipping, and Giles Hooker \citep{fang2026statistical} (Part~II: Haimo Fang, Kevin Tan, Jonathan Pipping, and Giles Hooker, ``Statistical Inference for Explainable Boosting Machines,'' in Proceedings of the 29th International Conference on Artificial Intelligence and Statistics (AISTATS), PMLR 300, 2026). For both papers, the dissertation author contributed to problem formulation and algorithm design, carried out the experiments, and wrote the manuscripts jointly with Haimo Fang and Giles Hooker.}}
+\noindent This chapter is adapted from the following papers:
+\par\noindent Part~I: \bibentry{fang2025statistical}.
+\par\noindent Part~II: \bibentry{fang2026statistical}.
+\par\noindent For both papers, the dissertation author contributed to problem formulation and algorithm design, carried out the experiments, and wrote the manuscripts.
 
-\todoresolve{CHAPTER 5 COMBINES THE TWO BOOSTING INFERENCE PAPERS (PART I: FANG, TAN, AND HOOKER, NEURIPS 2025; PART II: FANG, TAN, PIPPING, AND HOOKER, AISTATS 2026). PER EARLIER DISCUSSION, VERIFY WHETHER TO KEEP THIS CHAPTER AT SPOT 5 (BRIDGING ITERATIVE FUNCTIONAL APPROXIMATION AND STATISTICAL INFERENCE) OR OMIT IT IF YOU DECIDE TO RESTRICT SOLELY TO RL/BANDIT/POMDP CHAPTERS.}
 
-\begin{aigenblock}
-Chapters~\ref{ch:hybrid-rl}--\ref{ch:diffusion-policies} examined how function approximation, confidence sets, and sequential updates govern the statistical and computational complexity of policy learning. A closely parallel challenge arises in sequential ensemble methods for nonparametric regression and additive modeling: standard gradient boosting machines update residuals sequentially without contraction, causing the fitted trajectory to depend path-dependently on the entire sequence of trees and precluding tractable asymptotic distribution theory. While Boulevard regularization \citep{zhou2022boulevard} stabilizes sequential boosting via moving-average shrinkage so that predictions converge to kernel ridge regression, it compresses the recovered signal amplitude to $\frac{\lambda}{1+\lambda}f(\bx)$ and requires $O(n^3)$ matrix inversions for uncertainty quantification.
+In chapters~\ref{ch:hybrid-rl} to \ref{ch:diffusion-policies}, we examined how function approximation, confidence sets, and sequential updates interact with the statistical and computational complexity of policy learning. We will see that a closely parallel challenge (surprisingly!) arises in sequential ensemble methods for nonparametric regression and additive modeling: standard gradient boosting machines update residuals sequentially without contraction, causing the fitted trajectory to depend path-dependently on the entire sequence of trees and precluding tractable asymptotic distribution theory. In this chapter, we will work off the regularization method of \citep{zhou2022boulevard}. Their form of regularization, called Boulevard regularization, stabilizes sequential boosting via (moving-average) shrinkage so that predictions converge to kernel ridge regression. However, it compresses the recovered signal amplitude to $\frac{\lambda}{1+\lambda}f(\bx)$ and requires $O(n^3)$ matrix inversions for uncertainty quantification -- issues that we show that we can either improve on or fix within this chapter.
 
 In this chapter, we study how algorithmic modifications to the sequential ensemble update alter both the limiting fixed point and the computational cost of valid statistical inference across two settings:
 \begin{enumerate}
-    \item \textbf{Part~I (Section~\ref{sec:ch06-part1}): Gradient boosting regression with dropout and parallel leave-one-out updates.} We introduce two moving-average gradient boosting algorithms: Algorithm~\ref{alg:random-dropout}, which incorporates random tree dropout during residual construction, and Algorithm~\ref{alg:structured-dropout}, which grows $K$ trees in parallel per boosting round against leave-one-out residuals so that the limiting fixed point recovers $\frac{K}{K+1}f(\bx)$ (approaching full signal recovery as $K$ increases). Coupled with Nystr\"om and random-projection matrix sketching, these methods yield asymptotically valid confidence intervals, prediction intervals, and hypothesis tests in $O(n)$ time per query.
-    \item \textbf{Part~II (Section~\ref{sec:ch06-part2}): Explainable boosting machines for generalized additive models.} Extending moving-average stabilization to cyclic univariate tree updates over $p$ features (Algorithm~\ref{alg:brebm_ident}), we prove finite-sample contraction and componentwise asymptotic normality for each additive feature effect $f_k(x_k)$, and exploit feature quantile binning so that componentwise confidence intervals are computed in bin space with complexity independent of sample size $n$.
+    \item \textbf{Part~I (Section~\ref{sec:ch06-part1}): Gradient boosting regression with dropout and parallel leave-one-out updates.} We incorporate dropout and parallelism into the procedure, providing two moving-average gradient boosting algorithms: Algorithm~\ref{alg:random-dropout}, which incorporates random tree dropout during residual construction, and Algorithm~\ref{alg:structured-dropout}, which grows $K$ trees in parallel per boosting round against leave-one-out residuals. Coupled with the Nystr\"om method, these methods yield asymptotically valid confidence intervals, prediction intervals, and hypothesis tests in time per query linear in the number of samples.
+    \item \textbf{Part~II (Section~\ref{sec:ch06-part2}): Explainable boosting machines for generalized additive models.} Extending moving-average stabilization to cyclic univariate tree updates over $p$ features (Algorithm~\ref{alg:brebm_ident}), we prove finite-sample contraction and componentwise asymptotic normality for each additive feature effect $f_k(x_k)$. We improve upon the random projections introduced in Part~I by exploiting the fact that modern tree libraries bin features into quantiles -- so computing componentwise confidence intervals in bin space allows us to produce a faster and sampling-free implementation with complexity now completely independent of the number of samples $n$.
 \end{enumerate}
-All proofs, sketching analyses, and supplementary empirical results are presented in Appendix~\ref{app:boosting-inference}.
-\end{aigenblock}
+Full proofs, sketching analyses, and supplementary empirical results are provided in \citet{fang2025statistical} for Part~I and \citet{fang2026statistical} for Part~II.
+
 
 \section{Part I: Statistical Inference for Gradient Boosting Regression}
 \label{sec:ch06-part1}
+\FloatBarrier
 \subsection{Introduction}
-\vspace{-1ex}
+
 
 Gradient boosting \citep{friedman2001greedy}, particularly through widely used implementations such as XGBoost \citep{chen2016xgboost}, LightGBM \citep{ke2017lightgbm}, and CatBoost \citep{catboost2018}, has become one of the most powerful and widely adopted methods for supervised learning, especially on tabular data. However, this flexibility and predictive accuracy come at a cost. Unlike their base learners -- such as decision trees or linear models -- boosting methods are typically far less interpretable, and uncertainty quantification for their predictions is far from straightforward. While point estimates may 
 suffice for ad hoc prediction tasks, they overlook randomness inherent in both the data and the 
@@ -39,12 +41,12 @@ A principled route to uncertainty quantification is through statistical inferenc
 
 In the frequentist setting, \cite{zhou2022boulevard} propose a regularization scheme yielding a central limit theorem for boosting via convergence to kernel ridge regression. However, they do not provide proper confidence or prediction intervals, and their method recovers at most half the true signal (rescaling is suggested, but this amplifies errors). Despite these limitations, their framework remains the only foundation for frequentist inference in boosting, which we extend here.
 
-\vspace{-1ex}
-\aigen{A broader discussion of related work connecting adaptive kernel representations of random forests \citep{wager2014rfci, athey2018generalizedrandomforests, mentch2016randomforestci} and gradient boosting \citep{zhou2022boulevard, ustimenko2023gradientboostingperformsgaussian} is provided in \citet{fang2025statistical}.}
+
+A broader discussion of related work connecting adaptive kernel representations of random forests \citep{wager2014rfci, athey2018generalizedrandomforests, mentch2016randomforestci} and gradient boosting \citep{zhou2022boulevard, ustimenko2023gradientboostingperformsgaussian} is provided in \citet{fang2025statistical}.
 Motivated by this gap, we study frequentist inference for uncertainty quantification in boosting under supervised nonparametric regression: \(y = \f(\bx) + \epsilon\), with subgaussian noise $\sigma^2$. Our goal is to develop principled, statistically sound procedures for uncertainty quantification, outlined below.
-\vspace{-2.5ex}
+
 \paragraph{Methodological contributions.} In detail, we provide the following methodological contributions:
-\vspace{-3ex}
+
 \begin{enumerate}[leftmargin=0.5cm]
     \item \emph{Improvements via dropout:} We incorporate random dropout \citep{rashmi2015dartdropoutsmeetmultiple} into the regularization procedure of \cite{zhou2022boulevard}. This yields an improved procedure (Algorithm \ref{alg:random-dropout}) that achieves provably better performance by up to a factor of $4$ in the asymptotic relative efficiency (ARE), and increased signal recovery by up to a factor of $2$. By tuning the dropout rate in Algorithm \ref{alg:random-dropout}, we smoothly bridge the vanilla Boulevard method \citep{zhou2022boulevard} and a modified Random Forest \citep{breiman2001random} that draws observation subsamples without replacement and considers the full covariate space at each split.
     \item \emph{Parallel boosting:} We construct a novel leave-one-out procedure for parallel boosting (Algorithm \ref{alg:structured-dropout}) that, when coupled with the above regularization procedure, improves in the ARE by at least a factor of $4$, and enjoys increased signal recovery by at least a factor of $2$.
@@ -53,45 +55,47 @@ Motivated by this gap, we study frequentist inference for uncertainty quantifica
     \item \emph{Hypothesis testing:} We construct a chi-squared hypothesis test for variable importance, extending the work of \cite{mentch2016randomforestci} for random forests to the boosting setting. 
     \item \emph{Computational efficiency:} Unlike prior approaches to statistical inference for random forests and boosting, we utilize the Nystr\"{o}m approximation of \cite{musco2017recursivenystrom}. This allows our tests and intervals to scale linearly with the number of data points.
 \end{enumerate}
-\vspace{-2ex}
+
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.9\linewidth]{figures/ch06/plots_gb/1d_coverage.png}
-    \vspace{-2ex}
+    \includegraphics[width=\linewidth,trim={0bp 0bp 2000bp 0bp},clip]{figures/ch06/plots_gb/1d_coverage.png}\par\medskip
+\includegraphics[width=\linewidth,trim={2000bp 0bp 0bp 0bp},clip]{figures/ch06/plots_gb/1d_coverage.png}
+    
     \caption[Confidence, prediction, and reproduction intervals on a 1D test function]{Demonstration of confidence, prediction, and reproduction intervals on $\f(x)=\sin 2\pi x + \frac{1}{2} x^2$. Conformal baseline. $200$ trees, learning rate $0.6$, depth $8$, subsampling and dropout $0.6$.}
     \label{fig:1d-coverage}
-    \vspace{-2ex}
+    
 \end{figure}
 
 
 % First, we are concerned with predictive inference via constructing prediction intervals on (potentially unseen) labels $\by$. Second, we perform statistical inference on the underlying ground truth function $\f$ by constructing confidence intervals for $\f(\bX)$ given $\bX$. Third, we wish to quantify the aleatoric uncertainty within the boosting procedure by constructing what is called reproduction intervals \citep{zhou2022boulevard} for another realization of $\widehat{\f}$ given another independent realization of the training set. Lastly, we also wish to perform hypothesis testing for variable importance (can we omit a feature?) and feature interactions. In summary:
 
 
-\vspace{-1ex}
+
+\FloatBarrier
 \subsection{Setup}
 \label{sec:setup}
-\vspace{-1ex}
+
 
 Consider boosting for nonparametric regression with squared error loss. Given random features $\bx \in [0,1]^d$, labels $y \in \R$, and noise $\epsilon \sim \text{SubG}(0,\sigma^2)$, say there exists some function $\f$ such that $y = \f(\bx) + \epsilon$. The learner is given a training set $(\bX^{\train}, \by^{\train})$ of size $n$, and learns an estimate $\widehat{\f}$ of $\f$ by minimizing the mean squared error (MSE) $\frac{1}{n} \sum_{i=1}^n (\widehat{\f}(\bx_i) - y_i)^2$ over the training set. It is customary to analyze how $\widehat{\f}$ converges to $\f$, or in other words, the generalization error of $\widehat{\f}$ on a test set $(\bX^{\test}, \by^{\text{test}})$. Subscripts $\widehat{\f}_n^{(b)}$ indicate the estimated predictor trained on $n$ datapoints for $b$ boosting rounds, where we omit dependencies on $b$ and $n$ whenever possible.
 
-\vspace{-1ex}
+
 \paragraph{Regularized stochastic gradient boosting.} \cite{zhou2022boulevard} propose a regularization procedure called Boulevard that recovers a central limit theorem for boosting. They do so by showing that the resulting regularized procedure converges to a kernel ridge regression. At each iteration
 \begin{tightcenter}
     $\textstyle{b=1,...,B-1, \text{ instead of } \widehat{\f}^{(b+1)} \gets \widehat{\f}^{(b)} + \lambda \bt^{(b)}, \text{ they update } \widehat{\f}^{(b+1)} \gets \frac{b-1}{b} \widehat{\f}^{(b)} + \frac{\lambda}{b} \bt^{(b)}}$
 \end{tightcenter}
-\vspace{-1.2ex}
+
 for the current function estimate $\widehat{\f}^{(b)}$, built tree $\bt^{(b)}$, and learning rate $\lambda \in [0,1)$. As this is equivalent to updating $\widehat{\f}^{(b+1)} \gets \frac{\lambda}{b} \sum_{i=1}^b \bt^{(i)}$, the resulting ensemble is an average of trees. This observation, along with assumptions on tree adaptivity, allows them to prove that Boulevard predictions are asymptotically normal, though they do not construct confidence or prediction intervals. Additionally, this regularization comes at a cost. It turns out that $\widehat{\f}_n^{(b)}$ converges only to $\frac{\lambda}{1+\lambda} \f \leq \f / 2$ as $n,b \to \infty$, and so \emph{Boulevard recovers at most half the signal}. Still, this is the only method available for frequentist inference for gradient boosting, and so we seek to improve upon it in this chapter.
-\vspace{-2ex}
+
 \begin{figure}[H]
 \centering
-    \includegraphics[width=0.49\linewidth]{figures/ch06/plots_gb/camera/mse.png}\includegraphics[width=0.32\linewidth]{figures/ch06/plots_gb/camera/qqplot.png}
-    \vspace{-1ex}
+    \includegraphics[width=0.88\linewidth]{figures/ch06/plots_gb/camera/mse.png}\par\medskip\includegraphics[width=0.48\linewidth]{figures/ch06/plots_gb/camera/qqplot.png}
+    
     \caption[Test MSE trajectory and Q-Q plot under Boulevard regularization]{An added benefit of Boulevard regularization is that it renders early stopping unnecessary. Because the procedure converges to a fixed point, one can (in theory) boost indefinitely without encountering overfitting. It also produces asymptotically normal predictions (see the Q-Q plot).}
     \label{fig:no-need-early-stopping}
 \end{figure}
-\vspace{-2ex}
 
-\vspace{-2ex}
+
+
 \paragraph{Regression trees and tree structure.} We are primarily concerned with boosting algorithms where we use regression trees as weak learners. We introduce a formulation of a regression tree below.
 \begin{defn}[Regression trees]
 A regression tree $\bt_n$ trained on $n$ datapoints segments the covariate space $[0,1]^d$ into a partition of hyper-rectangles $\{A_i\}_{i=1}^m$. When $A(\bx)$ for the rectangle containing $\bx$, and $s_{n,j}(\bx)$ is the frequency at which training point $\bx_j$ and test point $\bx$ share a leaf: 
@@ -101,22 +105,22 @@ A regression tree $\bt_n$ trained on $n$ datapoints segments the covariate space
 \end{tightcenter}
 \label{defn:regression-trees}
 \end{defn}
-\vspace{-1ex}
+
 As such, a tree can be thought of as an adaptive nearest neighbor method \citep{athey2018generalizedrandomforests, friedberg2021locallinearforests}, where $s_{n,j}(\bx)$ yields the influence of datapoint $\bx_j$ on the tree's prediction at test point $\bx$. This motivates the definition of a structure vector and matrix from \cite{zhou2022boulevard}:
-\vspace{-2ex}
+
 \begin{defn}[Structure vectors and matrices]
     Let $\bt_n$ be a tree trained on the input $(\bX_n, \by_n)$. For an arbitrary point $\bx$, let $\bs_n(\bx) = (s_{n,1}(\bx),...,s_{n,n}(\bx))^\top$ be the structure vector of $\bx$. As such, we say that the matrix $\bS_n = \left(s_{n,j}(\bx_i)\right)_{i,j=1}^n$ with rows $\bs_n(\bx_i)^\top$ is the structure matrix of $\bt_n$.
     \label{defn:structure-matrix}
 \end{defn}
-\vspace{-1ex}
+
 The structure matrix is a kernel matrix. A natural idea is to perform kernel ridge regression (KRR):
 $$\widehat{\f}_n(\bx) = \langle\br_n(\bx), \by_n\rangle, \text{ } \bk_n(\bx) = \E[\bs_n(\bx)], \; \bK_n = \E[\bS_n], \text{ and } \br_n(\bx)^\top = \bk_n(\bx)^\top (\lambda^{-1}\bI + \bK_n)^{-1}.$$
 \cite{zhou2022boulevard} show Boulevard regularization converges to a kernel ridge regression $\widehat{\f}_n(\bx) = \langle \br_n(\bx), \by_n\rangle$ as $b \to \infty$. However, as $\lambda \in (0,1]$, this converges to at most half the signal. We later propose two algorithms in Algorithms \ref{alg:random-dropout} and \ref{alg:structured-dropout}, that converge to $\langle\br_n^D(\bx), \by_n\rangle = \bk_n(\bx)^\top (\lambda^{-1}\bI + q\bK_n)^{-1} \by_n$ and $\langle\br_n^P(\bx), \by_n\rangle = \bk_n(\bx)^\top (\bI + (K-1)\bK_n)^{-1}K \by_n$ respectively, achieving increased signal recovery. 
 As a final note, to accommodate training $\bt_n(\bx, \gG)$ on a subsample $\gG \subseteq \{1,...,n\}$, we write $s_{n,j}(\bx; \gG) = {\mathbbm{1}(\bx_j \in A, j \in \gG)}/{\sum_{k=1}^n \mathbbm{1}(\bx_k \in A, k \in \gG)}$, and $\bt_n(\bx; \gG) = \sum_{j=1}^n s_{n,j}(\bx;\gG) \cdot y_j$. We suppress the dependence on subsamples when possible.
 
-\vspace{-1ex}
+
 \paragraph{Integrity \& adaptivity.} We inherit the following two assumptions from Boulevard regularization:
-\vspace{-2ex}
+
 \begin{aspt}[Structure-value isolation]
 \label{aspt:svi}
     $(\bt_n^{(b)})_{b=1}^B$ has $\bs_n^{(b)}(\bx) \indep \by_n$ for all $b=1,...,B$.
@@ -125,14 +129,15 @@ As a final note, to accommodate training $\bt_n(\bx, \gG)$ on a subsample $\gG \
 \label{aspt:non-adaptivity}
     There exists a probability measure \(\gQ_n\) on the space of tree structures and some $b'$ so the tree structure at iteration $b=b',...,B$ is an independent draw from \(\gQ_n\).
 \end{aspt}
-\vspace{-1ex}
+
 These are required for theoretical guarantees. In practice, the first can be implemented via a stronger form of honesty \citep{wager2017estimationinferenceheterogeneoustreatment} that we call \emph{integrity}, refitting leaf values on an independent dataset after boosting. One can also randomly sample splits, or get them from a random forest trained on an independent sample. The second only requires non-adaptivity after a finite number of iterations, which may occur naturally \citep{zhou2022boulevard}. To enforce it, one can boost normally for a fixed number of steps and then sample tree structures from earlier iterations. Still, numerical experiments indicate that our algorithms perform well even without these adjustments.
 
 
-\vspace{-1ex}
+
+\FloatBarrier
 \subsection{Algorithms}
 \label{sec:algorithms}
-\vspace{-1ex}
+
 
 To address the limitations of Boulevard regularization while retaining its statistical guarantees, we propose two improvements that achieve enhanced signal recovery and improved sample complexity:
 \begin{enumerate}
@@ -141,11 +146,11 @@ To address the limitations of Boulevard regularization while retaining its stati
 \end{enumerate}
 The intuition is as follows. Surprisingly, increasing the dropout probability allows one to recover more of the signal. This is because each tree in the current ensemble is effectively downweighted during residual construction, and the new tree is fit on more of the signal. On the other hand, as the number of trees grown in parallel within each round grows, the resulting ensemble increasingly resembles the procedure of boosting random forests in sequence -- allowing each round to recover more signal than a single tree can. We present both algorithms and explain them in detail below.
 
-\vspace{-2ex}
+
 
 \begin{algorithm}[H]
     \centering
-    \caption{\aigen{Moving-Average Gradient Boosting with Dropout}}
+    \caption{Moving-Average Gradient Boosting with Dropout}
         \begin{algorithmic}[1]
         \STATE \textbf{Input:} Features $\bX$, labels $\by$, dropout rate $p = 1-q$, subsample rate $\xi$, learning rate $\lambda$, boosting rounds $B$. Set $\widehat{\f}^{(0)}, \bt^{(0)} \gets 0$. 
         \FOR{$b=1,...,B-1$}
@@ -163,7 +168,7 @@ The intuition is as follows. Surprisingly, increasing the dropout probability al
 
 \begin{algorithm}[H]
     \centering
-    \caption{\aigen{Parallel Moving-Average Gradient Boosting with Leave-One-Out Residuals}}
+    \caption{Parallel Moving-Average Gradient Boosting with Leave-One-Out Residuals}
         \begin{algorithmic}[1]
         \STATE \textbf{Input:} Features $\bX$, labels $\by$, subsample $\xi$, trees/round $K$, rounds $B$. $\widehat{\f}^{(0)}, \bt^{(0,k)} \gets 0$. 
         \STATE Fit $\widehat{\f}^{(1)}, (\bt^{(1,k)})_{k=1}^K$ with $K$ boosting steps. 
@@ -181,7 +186,7 @@ The intuition is as follows. Surprisingly, increasing the dropout probability al
 \end{algorithm}% \kevin{What is the intuition for why the leave-one-out procedure is enough? Is it simply that 1/K turns out to be the right dropout probability, and it suffices to do it in a derandomized way?}
 
 %\kevin{We can divide by $K$ in each round of parallel boosting to boost random forests. }
-\vspace{-1ex}
+
 \paragraph{Random dropout.} Unlike vanilla boosting, Algorithm \ref{alg:random-dropout} computes residuals with both data \citep{friedman2002stochasticboosting} and ensemble subsampling \citep{rashmi2015dartdropoutsmeetmultiple}. At each round $b=1,...,B-1$, each tree is subsampled with a dropout rate of $p \in [0,1)$ (equivalently, with probability $q=1-p$). We write $\gS_b \subseteq \{0,...,b-1\}$ for the collection of subsampled tree indices at each round $b$. Likewise, data indices $\gG_b \subseteq \{1,...,n\}$ are subsampled with probability $\xi \in (0,1]$. 
 
 As a result, each tree $\bt^{(b)}$ is trained on the dataset $(\bx_i, z_i)_{i \in \gG_b}$, where the residuals are given by $z_i = y_i - \frac{1}{b} \sum_{s \in \gS} \bt^{(s)}(\bx_i)$. Within the residual computation, we intentionally divide the sum of the subsampled ensemble's predictions by $b$ instead of $|\gS|$. This is done so each new tree is fit on more of the signal, allowing for increased signal recovery when applying Boulevard regularization. 
@@ -192,7 +197,7 @@ for a kernel matrix induced by the tree ensemble $\bK_n = \E[\bS_n]$, and limit 
 
 
 
-\vspace{-2ex}
+
 \paragraph{Parallel boosting.} Algorithm \ref{alg:structured-dropout} integrates a novel leave-one-out procedure and Boulevard regularization into the parallel boosting framework \citep{long2011parallelmargin, karbasi2023impossibilityparallelizingboosting, dacunha2024optimalparallelizationboosting}. The algorithm is warm-started by performing $K$ vanilla boosting iterations in the first round. At each subsequent round $b=2,...,B-1$, we grow $K$ trees $(\bt^{(b,k)})_{k=1}^K$ in parallel on the $K$ datasets $((\bx_i, z_{i,k})_{i \in \gG_{b,k}})_{k=1}^K$. These consist of independently subsampled data indices $\gG_{b,k} \subseteq \{1,...,n\}$, and residuals that are computed by leaving one ``column'' out (or alternatively, one tree out per round): $z_{i,k} = y_i - \frac{1}{b-1}\sum_{s=1}^{b-1}\sum_{l\neq k}\bt^{(s,l)}(\bx_i)$. The resulting predictor is given by the regularized boosting update: $\widehat{\f}^{(b+1)} \gets \frac{b-1}{b} \widehat{\f}^{(b)} + \frac{1}{b} \sum_{k=1}^K \bt^{(b,k)} = \frac{1}{b}\sum_{s=1}^{b}\sum_{k=1}^K \bt^{(s,k)}$.
 %\footnote{This can be thought of as a \emph{structured} variant of dropout \citep{zhao2022revisitingstructureddropout, xin2020deebertdynamicearlyexitingdropout, fan2019reducingtransformerdepthdemanddropout}. Dropping one out of every $K$ trees allows the regularization to scale in $1/K$.}
 
@@ -215,15 +220,16 @@ The attentive reader may observe that we do not divide the final predictions by 
 % $\widehat{f}^{(b, k+1)} = \frac{1}{b}\sum_{s=1}^{b}\sum_{l=1}^{k+1}t^{s,l} + \frac{1}{b-1}\sum_{s=1}^b\sum_{l=k+2}^{K}t^{s,l}$
 
 
-\vspace{-1ex}
+
+\FloatBarrier
 \subsection{Statistical Inference and Uncertainty Quantification for Boosting}
 \label{sec:statistics}
-\vspace{-1ex}
+
 
 We are now in a place to introduce our methods for conducting statistical inference for boosting, whose theoretical basis is provided below. Our methods rest on the aforementioned convergence to a kernel ridge regression and central limit theorems that we formally prove later in Theorems \ref{thm:krrconv} and \ref{thm:main}. In the meantime, we provide the following asymptotically valid procedures.
 
 
-\vspace{-1ex}
+
 \paragraph{Estimation of asymptotic variance.} The CLTs for Algorithms \ref{alg:random-dropout} and \ref{alg:structured-dropout} imply that one can construct confidence intervals for $\f$ with the following normal approximations:
 $$\lambda^{-1}(1+\lambda q)\widehat{\f}_n^D(\bx) \stackrel{d}{\approx} \gN\left(\f(\bx), \lambda^{-2}(1+\lambda q)^2\lVert\br_n^D(\bx)\sigma^2 \rVert_2^2 \right), \;\; \widehat{\f}_n^P(\bx) \stackrel{d}{\approx} \gN\left(\f(\bx), \sigma^2 \lVert\br_n^P(\bx)\rVert_2^2\right).$$
 As such, it remains to estimate $\br_n^D, \br_n^P$, and $\sigma^2$. We first estimate $\bk_n(\bx)$ by the sample averages
@@ -241,7 +247,7 @@ Our estimates of $\widehat{\br}_n$ are then given by plugging the above into the
 $$\widehat{\br}_n^D(\bx)^\top = \widehat{\bk}^D_n(\bx)^\top (\lambda^{-1}\bI + q\widehat{\bK}^D_n)^{-1}, \;\;\widehat{\br}_n^P(\bx)^\top = \widehat{\bk}^P_n(\bx)^\top (\bI + (K-1)\widehat{\bK}^P_n)^{-1}K.$$
 Lastly, we estimate $\sigma^2$ with the residuals $\widehat{\sigma}^2 = \frac{1}{n_{\text{cal}}}\sum_{i=1}^{n_{\text{cal}}} (y_i - \widehat{y}_i)^2$ on a hold-out calibration set. We describe a tweak later in Section \ref{sec:coverage-experiments} that uses the calibration set for increased robustness.
 
-\vspace{-1ex}
+
 \paragraph{Confidence intervals for $\f$.} Putting everything together yields $1-\alpha$ confidence intervals for $\f$ (where $z_{1-\alpha/2}$ is the $(1-\alpha/2)$-quantile of the standard normal distribution):
 \begin{equation}
     \lambda^{-1}(1+\lambda q)\widehat{\f}_n^D(\bx) \pm z_{1-\alpha/2}\lambda^{-1}(1+\lambda q)\widehat{\sigma}\lVert\widehat{\br}_n^D(\bx)\rVert_2 ,\;\; \widehat{\f}_n^P(\bx) \pm z_{1-\alpha/2} \widehat{\sigma}\lVert\widehat{\br}_n^P(\bx)\rVert_2.
@@ -249,7 +255,7 @@ Lastly, we estimate $\sigma^2$ with the residuals $\widehat{\sigma}^2 = \frac{1}
 \end{equation}
 
 
-\vspace{-1ex}
+
 \paragraph{Prediction intervals for $\by$.} We can construct prediction intervals for $y | \bx$ as follows:
 \begin{equation*}
     \lambda^{-1}(1+\lambda q)\widehat{\f}_n^D(\bx) \pm z_{1-\alpha/2}\lambda^{-1}(1+\lambda q)\widehat{\sigma}\sqrt{1+\lVert\widehat{\br}_n^D(\bx)\rVert_2^2},\;\; \widehat{\f}_n^P(\bx) \pm z_{1-\alpha/2} \widehat{\sigma}\sqrt{1+\lVert\widehat{\br}_n^P(\bx)\rVert_2^2}.
@@ -258,21 +264,22 @@ Lastly, we estimate $\sigma^2$ with the residuals $\widehat{\sigma}^2 = \frac{1}
 These prediction intervals have asymptotic pointwise coverage, conditional on the test point $\bx$. That is, $\prob(y \in \text{PI}(\bx) | \bx) \to 1-\alpha$ as $n \to \infty$, which holds as a corollary of the CLTs we present in the following section. Note that this conditional coverage guarantee is a stronger guarantee than is typically possible with conformal inference \citep{barber2020limitsdistributionfreeconditionalpredictive}. We compare our prediction intervals to conformal prediction intervals within our numerical experiments later in this section.
 
 
-\vspace{-1ex}
+
 \paragraph{Variable importance tests.} Suppose we wish to test for variable importance. Consider the possibility that there exists some subset of the feature space $[0,1]^d$ containing only $\widecheck{d} < d$ features, and let $\g : [0,1]^{\widecheck{d}} \to \R$ be the projection of $\f$ onto $\gL^2([0,1]^{\widecheck{d}})$. We test the possibility that $\f(\bx) = \g({\bx})$ by proxy. Consider a split of the training dataset $(\bX_n, \by_n)$ into $(\bX_{n,1}, \by_{n,1}), (\bX_{n,2}, \by_{n,2})$, where $\bX_{n,1} \in \R^{n/2, d}, \bX_{n,2} \in \R^{n/2,\widecheck{d}}$. Let $\widehat{\f}_{n,1}$ be the boosting learner trained on $(\bX_n, \by_n)$, and $\widehat{\f}_{n,2}$ be the same trained on $({\bX}_{n,2}, \by_{n,2})$. Given a hold-out dataset $(\bX_m, \by_m)$, we test the null:
 $$H_0 : \f(\bx_j) = \g({\bx}_j) \text{ for all } j=1,...,m \text{ against } H_1 : \f(\bx_j) \neq \g({\bx}_j) \text{ for some } j$$
 by comparing $\widehat{\f}_{n,1}(\bx_j)$ and $\widehat{\f}_{n,2}({\bx}_j)$. We exploit the CLTs our algorithms enjoy to do so. Write $\widehat{\br}^{D,P}_n(\bX_m)^\top \in \R^{m \times n}$ for the matrix with rows $(\widehat{\br}^{D,P}_n(\bx_l)^\top)_{l=1}^m$, where we write $D,P$ within the superscript if the formula holds for both Algorithms \ref{alg:random-dropout} and \ref{alg:structured-dropout}. The difference in predictions 
 $$\widehat{\d}_m = (\widehat{\br}^{D,P}_{n,1}(\bX_m) - \widehat{\br}^{D,P}_{n,2}(\bX_m))^\top \by \; \stackrel{d}{\to} \; \gN_m(\mathbf{0}, \sigma^2 \widehat{\bXi}_n) \text{ is multivariate normal under the null},$$
 with covariance matrix $\sigma^2 \widehat{\bXi}_n = \sigma^2 (\widehat{\br}^{D,P}_{n,1}(\bX_m) - \widehat{\br}^{D,P}_{n,2}(\bX_m))^\top (\widehat{\br}^{D,P}_{n,1}(\bX_m) - \widehat{\br}^{D,P}_{n,2}(\bX_m))$ estimated by plugging in $\widehat{\sigma}^2$. As such, we can conduct a chi-squared test with test statistic
 $$\widehat{\sigma}^{-2} \widehat{\d}_m^\top \widehat{\bXi}_n^{-1} \widehat{\d}_m \sim \chi_m^2 \text{ under the null}, \text{ rejecting the null if } \widehat{\sigma}^{-2} \widehat{\d}_m^\top \widehat{\bXi}_n^{-1} \widehat{\d}_m > \chi_{m,1-\alpha}^2.$$
-The test as presented runs in $O(n^3)$ time. In Appendix \ref{app:random-projections}, we present an accelerated version of the test that runs in 
+The test as presented runs in $O(n^3)$ time. In Appendix~A of \citet{fang2025statistical}, we present an accelerated version of the test that runs in 
 $O(ns(r+s) + r^3)$ time, where $s$ is the number of points subsampled for Nystr\"{o}m approximation and $r$ is the number of test points subsampled.
 
-\aigen{Reproduction intervals for an independent realization of $\widehat{\f}$ (obtained by scaling the confidence interval half-width by $\sqrt{2}$) and Nystr\"om matrix sketching approximations \citep{williams2000nystromkernel, musco2017recursivenystrom} that reduce kernel precomputation from $O(n^3)$ to $O(ns^2)$ time and per-query inference to $O(s^2)$ time with $s = \widetilde{O}(d_{\text{eff}}^\mu)$ (Appendix~\ref{app:random-projections}) are detailed in \citet{fang2025statistical}.}
+Reproduction intervals for an independent realization of $\widehat{\f}$ (obtained by scaling the confidence interval half-width by $\sqrt{2}$) and Nystr\"om matrix sketching approximations \citep{williams2000nystromkernel, musco2017recursivenystrom} that reduce kernel precomputation from $O(n^3)$ to $O(ns^2)$ time and per-query inference to $O(s^2)$ time with $s = \widetilde{O}(d_{\text{eff}}^\mu)$ are detailed in Appendix~A of \citet{fang2025statistical}.
 
-\vspace{-1ex}
+
+\FloatBarrier
 \subsection{Theoretical Guarantees}
-\vspace{-1ex}
+
 \label{sec:theory}
 As promised, we now formally present guarantees for convergence and asymptotic normality for Algorithms \ref{alg:random-dropout} and \ref{alg:structured-dropout}. Consider the (Lipschitz) nonparametric regression model introduced below:
 \begin{aspt}[Lipschitz Nonparametric Regression]
@@ -280,34 +287,33 @@ As promised, we now formally present guarantees for convergence and asymptotic n
     \label{aspt:nonparametric-regression}
 \end{aspt}
 
-\vspace{-1ex}
+
 \paragraph{Finite-sample convergence to KRR.} We now show that our algorithms achieve finite-sample convergence to kernel ridge regression as the number of boosting rounds increases. At first glance, this is surprising -- greedy split selection and sequential ensemble construction create a highly nonlinear and time-dependent mapping. Fortunately, the regularization procedure of \cite{zhou2022boulevard} provides a way forward. 
 For the special case of $p=0$ within Algorithm \ref{alg:random-dropout}, they show convergence to a kernel ridge regression via the stochastic contraction framework of \cite{almudevar2022stochasticcontractionmappingtheorem}, utilizing Assumptions \ref{aspt:svi} (structure--value isolation) and \ref{aspt:non-adaptivity} (non-adaptivity) to ensure stagewise stability. 
 A key novelty within our analysis lies in showing that this convergence extends to Algorithms \ref{alg:random-dropout} and \ref{alg:structured-dropout}, even with the added complexity introduced by dropout and parallelism respectively. Despite these added sources of stochasticity and dependence, our use of the same regularization mechanism ensures that both algorithms inherit the stability required for convergence:
 \begin{thm}[Finite Sample Convergence to KRR]
 \label{thm:krrconv}
 For fixed $\bX, \by$, under Assumptions \ref{aspt:svi}, \ref{aspt:non-adaptivity}, and \ref{aspt:nonparametric-regression},
-$$\widehat{\by}_b \stackrel{\text{a.s.}}{\to} \left(\lambda^{-1} \bI+q \mathbb{E}\left[\bS_n\right]\right)^{-1} \mathbb{E}\left[\bS_n\right] \by \text{ for Alg. \ref{alg:random-dropout}},
-\;
-\widehat{\by}_b \stackrel{\text{a.s.}}{\to} \left(I+(K-1)\mathbb{E}\left[\bS_n\right]\right)^{-1} K\mathbb{E}\left[\bS_n\right] \by \text{ for Alg. \ref{alg:structured-dropout}},$$
+\[\begin{aligned}\widehat{\by}_b \stackrel{\text{a.s.}}{\to} & \left(\lambda^{-1} \bI+q \mathbb{E}\left[\bS_n\right]\right)^{-1} \mathbb{E}\left[\bS_n\right] \by \text{ for Alg. \ref{alg:random-dropout}}, \\
+\widehat{\by}_b \stackrel{\text{a.s.}}{\to} & \left(I+(K-1)\mathbb{E}\left[\bS_n\right]\right)^{-1} K\mathbb{E}\left[\bS_n\right] \by \text{ for Alg. \ref{alg:structured-dropout}},\end{aligned}\]
 as $b \to \infty$, where $q=1-p$ is one minus the dropout probability, $K$ is the number of trees grown in parallel, and $\bS_n$ is the kernel matrix induced by the tree structures within the ensemble.
 \end{thm}
-The proof, deferred to Appendix \ref{app:finite-sample-convergence}, departs from \cite{zhou2022boulevard} in two crucial ways. Within Algorithm \ref{alg:random-dropout}, dropout injects unbounded variance into the ensemble updates. To control this, we introduce the hard truncation function $\Gamma_M(y) = \operatorname{sign}(y)\min\{M,|y|\}$ into each residual update,
+The proof, given in Appendix~C of \citet{fang2025statistical}, departs from \cite{zhou2022boulevard} in two crucial ways. Within Algorithm \ref{alg:random-dropout}, dropout injects unbounded variance into the ensemble updates. To control this, we introduce the hard truncation function $\Gamma_M(y) = \operatorname{sign}(y)\min\{M,|y|\}$ into each residual update,
 $
   \widehat{\by}_b 
     = \frac{b-1}{b}\,\widehat{\by}_{b-1}
     + \frac{\lambda}{b}\,\bS_b\bigl(\by - \Gamma_M(\widetilde{\by}_b)\bigr),
 $
-and then show that the probability of the partial ensemble escaping this cap vanishes as $b\to\infty$. Within Algorithm \ref{alg:structured-dropout}, truncating $\widetilde{\by}_{b,k}=\widehat{\by}_{b-1,K}-\Gamma_M(\frac{1}{b-1}\sum_{g=1}^{b-1}\widehat{\bt}_{b,k})$ alone is insufficient. We further introduce a delay mechanism, requiring that $\bt_{b,k}$ does not rely on $\bt_{b,k-1}$, allowing us to apply Theorem  \ref{thm:stochastic-contraction-mapping} and parallelize tree training. 
+and then show that the probability of the partial ensemble escaping this cap vanishes as $b\to\infty$. Within Algorithm \ref{alg:structured-dropout}, truncating $\widetilde{\by}_{b,k}=\widehat{\by}_{b-1,K}-\Gamma_M(\frac{1}{b-1}\sum_{g=1}^{b-1}\widehat{\bt}_{b,k})$ alone is insufficient. We further introduce a delay mechanism, requiring that $\bt_{b,k}$ does not rely on $\bt_{b,k-1}$, allowing us to apply the stochastic contraction result (Theorem~3) in \citet{fang2025statistical} and parallelize tree training. 
 
-\vspace{-1ex}
+
 \paragraph{A central limit theorem.} Having established almost-sure convergence to fixed points, we now examine the asymptotic distribution of our estimators to justify the statistical procedures introduced in Section \ref{sec:statistics}. We seek a central limit theorem for the learner $\widehat{\f}_n^{D,P}$, trained on random $\bX_n, \by_n$, demonstrating that the predictions $\widehat{\f}_n^{D,P}(\bx)$ 
 are asymptotically normal with mean $\f(\bx)$ as $n \to \infty$. To do so, we inherit the following assumptions from \cite{zhou2022boulevard}: two on the leaves to control the norm of the KRR weight vector $\br_n^{D,P}$, and a restriction on the tree distribution space:
 \begin{aspt}[Bounded Leaf Diameter]
     \label{aspt:leaf-diameter}
     Write $\mathsf{diam}(A)=\sup_{x,y\in A}\norm{x-y}$. For any leaf $A$ in a tree with structure $q\in Q_n$, we need $\sup_{A \in q} \mathsf{diam}(A) =  O(d_n)$, where $d_n = O(n^{-{1}/{(d+1)}})$.
 \end{aspt}
-\vspace{-1ex}
+
 \begin{aspt}[Increased Minimal Leaf Size]
     \label{aspt:ub-minimal-leaf-size}
     For any $\nu >0$, \(v_n =n^{-\frac{d+1}{d+2}+\nu}<n^{-\frac{d}{d+1}}=O(d_n^d)\).
@@ -316,29 +322,29 @@ are asymptotically normal with mean $\f(\bx)$ as $n \to \infty$. To do so, we in
     \label{aspt:restricted-tree-space}
     The cardinality of the tree space $Q_n$ is bounded by $O(n^{-1} \exp(0.5 n^{{1}/{(d+2)}-\nu} - n^{\alpha}))$, for some small $\alpha > 0$.
 \end{aspt}
-\vspace{-1ex}
+
 Intuitively, Assumption \ref{aspt:ub-minimal-leaf-size} prevents leaves from becoming too small too quickly, which in turn controls the maximal coordinate of the weight vectors across random samples. Assumption \ref{aspt:restricted-tree-space}, guarantees that the complexity of possible tree partitions does not explode with \(n\). We also make assumptions on the regularity of tree splits in line with the notion of $\alpha$-regularity in \cite{athey2018generalizedrandomforests}:
-\vspace{-1ex}
+
 \begin{aspt}[Median Splitting Rules]
     \label{aspt:median-trees}
     The trees in Algorithm \ref{alg:structured-dropout} are split at the medians.
 \end{aspt}
-\vspace{-1ex}
-We defer the details to Definition \ref{def:alpha_regular}. Under this splitting rule, the point-to-point collision probability is well-controlled, i.e. to say none of the leaves are big enough to contain most of the points. 
+
+The precise splitting conditions are given in Definition~3 of \citet{fang2025statistical}. Under this splitting rule, the point-to-point collision probability is well-controlled, i.e. to say none of the leaves are big enough to contain most of the points. 
 These conditions allow for uniform control over both leaf sizes and tree complexity, yielding the result:
 \begin{thm}[Central Limit Theorem for Predictions]
 	\label{thm:main}
 	Let $\bx \in [0,1]^d$, $q \in (0,1]$, $K > 1$. As $n \to\infty$,
 	$$
-	\norm{\br^D_n}_2^{-1}\left(\widehat{\f}^D_n(\bx) - \lambda^{-1}(1+\lambda q)\f(\bx)\right) \stackrel{d}{\longrightarrow} \mathcal{N}(0,\sigma^2), \quad
+	\norm{\br^D_n}_2^{-1}\left(\widehat{\f}^D_n(\bx) - \frac{\lambda}{1+\lambda q}\f(\bx)\right) \stackrel{d}{\longrightarrow} \mathcal{N}(0,\sigma^2), \quad
 	\norm{\br^P_n}_2^{-1}\left(\widehat{f}^P_n(\bx) - f(\bx)\right) \stackrel{d}{\longrightarrow} \mathcal{N}(0,\sigma^2).
 	$$
 \end{thm}
-\vspace{-1ex}
-We prove this in two stages. In the first, with proof deferred to Appendix \ref{app:conditional-clt}, we show asymptotic normality of the predictions around the noiseless KRR predictions $\langle \br_n^{D,P}(\bx), \f(\bX_n)\rangle$, conditional on the training data $\bX_n, \by_n$ and test point $\bx$, by applying the Lindeberg-Feller CLT to \(\langle\mathbf{r}_n^{D,P}(\bx), \varepsilon\rangle\). 
-Next, we show that $\langle \br_n^{D,P}(\bx), \f(\bX_n)\rangle$ converges to the underlying ground truth function at a sufficiently fast rate in Appendices \ref{app:random-clt} and \ref{app:main-theorem}. For Algorithm \ref{alg:random-dropout}, although $\br_n^D$ now involves $[\frac1\lambda \bI+q\bK_n]^{-1}$, this still preserves the rate $\|\br_n\|_2\asymp n^{-1/(2(d+1))}$, allowing us to show $\langle \br_n,f(\bX_n)\rangle-\frac{\lambda q}{1+\lambda q} \f(\bx)=o_p(\|\br_n\|_2)$. The Lindeberg--Feller verification then proceeds identically to the non‑dropout case. However, to give a CLT for Algorithm \ref{alg:structured-dropout}, controlling the influence from distant training points is challenging, though we show that Assumption \ref{aspt:median-trees} is sufficient to do so. 
 
-\vspace{-1ex}
+We prove this in two stages. In the first, with proof in Appendix~D of \citet{fang2025statistical}, we show asymptotic normality of the predictions around the noiseless KRR predictions $\langle \br_n^{D,P}(\bx), \f(\bX_n)\rangle$, conditional on the training data $\bX_n, \by_n$ and test point $\bx$, by applying the Lindeberg-Feller CLT to \(\langle\mathbf{r}_n^{D,P}(\bx), \varepsilon\rangle\). 
+Next, we show that $\langle \br_n^{D,P}(\bx), \f(\bX_n)\rangle$ converges to the underlying ground truth function at a sufficiently fast rate in Appendices~E and F of \citet{fang2025statistical}. For Algorithm \ref{alg:random-dropout}, although $\br_n^D$ now involves $[\frac1\lambda \bI+q\bK_n]^{-1}$, this still preserves the rate $\|\br_n\|_2\asymp n^{-1/(2(d+1))}$, allowing us to show $\langle \br_n,f(\bX_n)\rangle-\frac{\lambda}{1+\lambda q} \f(\bx)=o_p(\|\br_n\|_2)$. The Lindeberg--Feller verification then proceeds identically to the non‑dropout case. However, to give a CLT for Algorithm \ref{alg:structured-dropout}, controlling the influence from distant training points is challenging, though we show that Assumption \ref{aspt:median-trees} is sufficient to do so. 
+
+
 \paragraph{Understanding the result.} 
 The rate of convergence of the CLT in Theorem \ref{thm:main} depends on the norm of $\br_n^{D,P}$. This is controlled as follows, yielding generalization bounds for Algorithms \ref{alg:random-dropout} and \ref{alg:structured-dropout}:
 \begin{lem}[Rate of Convergence]
@@ -349,49 +355,59 @@ Let $\mathbf{B}_n := \{i  : \norm{\bx-\bx_i}\leq d_n\}$ be the points within dis
     $
 \label{lem:rateofr}
 \end{lem}
-\aigen{As immediate consequences of Theorem~\ref{thm:main} and Lemma~\ref{lem:rateofr} (detailed in \citet{fang2025statistical} and Appendix~\ref{app:statistics}), both estimators achieve $O(\sigma^2 n^{-1/(d+1)})$ asymptotic risk\label{cor:asymptotic-risk}, nonasymptotic PAC sample complexity\label{cor:non-asymptotic-risk}, almost-sure $(1-\alpha)$ pointwise interval coverage as $n,b\to\infty$\label{cor:cov-rate}, and an asymptotic relative efficiency improvement over vanilla Boulevard \citep{zhou2022boulevard} of $(\frac{1+\lambda}{1+\lambda q})^2 \in [1,4]$ for Algorithm~\ref{alg:random-dropout} and $(\frac{1+\lambda}{\lambda})^2 \in [4,\infty)$ for Algorithm~\ref{alg:structured-dropout}\label{cor:are}.}
+As immediate consequences of Theorem~\ref{thm:main} and Lemma~\ref{lem:rateofr} (detailed in Appendix~G of \citet{fang2025statistical}), the rescaled dropout predictor $((1+\lambda q)/\lambda)\widehat{\f}^D_n$ and the parallel predictor $\widehat f^P_n$ achieve $O(\sigma^2 n^{-1/(d+1)})$ asymptotic risk for fixed $\lambda,q$\label{cor:asymptotic-risk}, nonasymptotic PAC sample complexity\label{cor:non-asymptotic-risk}, almost-sure $(1-\alpha)$ pointwise interval coverage as $n,b\to\infty$\label{cor:cov-rate}, and an asymptotic relative efficiency improvement over vanilla Boulevard \citep{zhou2022boulevard} of $(\frac{1+\lambda}{1+\lambda q})^2 \in [1,4]$ for Algorithm~\ref{alg:random-dropout} and $(\frac{1+\lambda}{\lambda})^2 \in [4,\infty)$ for Algorithm~\ref{alg:structured-dropout}\label{cor:are}.
 
-\vspace{-2ex}
+
+\FloatBarrier
 \subsection{Numerical Experiments}
 \label{ch06a:sec:experiments}
-\vspace{-2ex}
+
 
 We have presented a rich theory in the previous section. Alongside convergence to kernel ridge regression and a central limit theorem for predictions, we provide asymptotic risk bounds and nonasymptotic PAC guarantees, and show asymptotic coverage for our intervals. 
 In light of this, we present a series of numerical experiments to justify our algorithms and methods empirically. 
 
-\begin{figure}[t]
-    \makebox[\textwidth][c]{\includegraphics[width=1.1\linewidth]{figures/ch06/plots_gb/mse_tests.png}}
-    \vspace{-5ex}
+\begin{figure}[htbp]
+    \centering\includegraphics[width=\linewidth,trim={0bp 0bp 280.8bp 0bp},clip]{figures/ch06/plots_gb/mse_tests.png}\par\medskip
+\includegraphics[width=\linewidth,trim={295.2bp 0bp 0bp 0bp},clip]{figures/ch06/plots_gb/mse_tests.png}
+    
     \caption[Variable-importance test error rates and test MSE comparison across UCI datasets]{%
-      \textbf{Left:} Type I and Type II error of the hypothesis test for variable importance against training set size. Test set is of the same size. Error rates computed over 30 trials.
-      \textbf{Right:} Comparison of MSE achieved by various machine learning algorithms on different datasets, with hyperparameters tuned for each by Optuna. Shaded area depicts two standard deviations over 5 trials.
+      \textbf{Top left:} Type I and Type II error of the hypothesis test for variable importance against training set size. Test set is of the same size. Error rates computed over 30 trials.
+      \textbf{Other panels:} Comparison of MSE achieved by various machine learning algorithms on different datasets, with hyperparameters tuned for each by Optuna. Shaded area depicts two standard deviations over 5 trials.
     }
     \label{fig:mse-tests}
     \vspace{1ex}
 \end{figure}
 
-\vspace{-2ex}
-\paragraph{Predictive accuracy.} The first, and most natural, thing to do is to examine the performance of our algorithms against a handful of competitors in terms of test MSE on nine datasets from the UCI Machine Learning Repository in Figure \ref{fig:mse-tests}. Our competitors include popular methods such as XGBoost \citep{chen2016xgboost}, LightGBM \citep{ke2017lightgbm}, as well as random forests and vanilla boosting. We also compare to vanilla Boulevard \citep{zhou2022boulevard}, and an elastic net regression as a baseline. All hyperparameters were tuned with Optuna \citep{optuna_2019}, reported in Appendix \ref{app:mse}. There is no clear winner in general, but XGBoost is a consistently strong performer, and random forests are clearly more suited to some datasets than others. Neither Algorithm \ref{alg:random-dropout} nor Algorithm \ref{alg:structured-dropout} consistently outperform each other, but Algorithm \ref{alg:structured-dropout} occasionally exhibits instability on some datasets. Regardless, both of our algorithms are competitive in terms of final MSE and rate of convergence, and exhibit the ability to be tuned to be closer to boosting (Wine Quality) or random forests (Air Quality), providing increased flexibility by interpolating between the two.
+
+\paragraph{Predictive accuracy.} The first, and most natural, thing to do is to examine the performance of our algorithms against a handful of competitors in terms of test MSE on nine datasets from the UCI Machine Learning Repository in Figure \ref{fig:mse-tests}. Our competitors include popular methods such as XGBoost \citep{chen2016xgboost}, LightGBM \citep{ke2017lightgbm}, as well as random forests and vanilla boosting. We also compare to vanilla Boulevard \citep{zhou2022boulevard}, and an elastic net regression as a baseline. All hyperparameters were tuned with Optuna \citep{optuna_2019}, reported in Appendix~I of \citet{fang2025statistical}. There is no clear winner in general, but XGBoost is a consistently strong performer, and random forests are clearly more suited to some datasets than others. Neither Algorithm \ref{alg:random-dropout} nor Algorithm \ref{alg:structured-dropout} consistently outperform each other, but Algorithm \ref{alg:structured-dropout} occasionally exhibits instability on some datasets. Regardless, both of our algorithms are competitive in terms of final MSE and rate of convergence, and exhibit the ability to be tuned to be closer to boosting (Wine Quality) or random forests (Air Quality), providing increased flexibility by interpolating between the two.
 
 Our results in Figure \ref{fig:mse-tests} are somewhat unfair to Algorithm~\ref{alg:structured-dropout}, as the x-axis is in the ensemble size and not the number of boosting rounds. The number of boosting rounds that Algorithm~\ref{alg:structured-dropout} encounters can be as few as 31 on Abalone, in contrast to the 500 boosting rounds all other algorithms enjoy. Given the same number of boosting rounds, we would certainly expect an improvement.
 
 
-\begin{figure}[t]
-    \makebox[\textwidth][c]{\includegraphics[width=1.1\linewidth]{figures/ch06/plots_gb/raincloud/npts_200_rep_30_epo_200_lr_0.6_sr_0.8_dr_0.3_md_4_nys_0.1_in_bag_False.png}}
-    \vspace{-4ex}
-    \caption[Marginal and conditional coverage raincloud plots on the Friedman function]{Points in the first two rows represent one of $30$ models, depicting the fraction of test points that fell inside the interval generated by the model (marginal coverage) and average width for each model. Points in the last two represent one of $100$ test points, depicting the fraction of models with intervals containing the test point (conditional coverage) and average width for each point. Results from Algorithm \ref{alg:random-dropout} with $200$ trees, learning rate $0.6$, subsampling $0.8$, dropout $0.3$, max depth $4$.}
+\begin{figure}[htbp]
+    \centering\includegraphics[width=0.94\linewidth,trim={0bp 0bp 288bp 0bp},clip]{figures/ch06/plots_gb/raincloud/npts_200_rep_30_epo_200_lr_0.6_sr_0.8_dr_0.3_md_4_nys_0.1_in_bag_False.png}
+    
+    \caption[Marginal and conditional coverage raincloud plots on the Friedman function]{Confidence and reproduction intervals are shown here; prediction and conformal prediction intervals follow on the next page. Points in the first two rows represent one of $30$ models, depicting the fraction of test points that fell inside the interval generated by the model (marginal coverage) and average width for each model. Points in the last two represent one of $100$ test points, depicting the fraction of models with intervals containing the test point (conditional coverage) and average width for each point. Results from Algorithm \ref{alg:random-dropout} with $200$ trees, learning rate $0.6$, subsampling $0.8$, dropout $0.3$, max depth $4$.}
     \label{fig:rainclouds}
 \end{figure}
+\begin{figure}[p]
+\ContinuedFloat
+\centering
+\includegraphics[width=0.94\linewidth,trim={288bp 0bp 0bp 0bp},clip]{figures/ch06/plots_gb/raincloud/npts_200_rep_30_epo_200_lr_0.6_sr_0.8_dr_0.3_md_4_nys_0.1_in_bag_False.png}
+\caption[]{Marginal and conditional coverage raincloud plots (continued): built-in prediction and conformal prediction intervals. Rows and experimental settings are as in the preceding panels.}
+\end{figure}
+
     
-\vspace{-2ex}    
+    
 \paragraph{Variable importance tests.} We examine their performance by conducting a simulation study, testing the null $H_0:w=0$ on data from $\f(\bx)=4 x_1 -x^2_2+w bx_3$. We fit Algorithm \ref{alg:random-dropout} on data generated from $\f(\bx)$ and $\g(\bx)=4 x_1 - x^2_2$, with $100$ trees, $\lambda=1$, subsampling rate $1$, dropout rate $0.95$, and a max depth of $6$. The size and power of our test presented in Section \ref{sec:statistics} are depicted in the left panel within Figure \ref{fig:mse-tests}. Our test performs very well, maintaining appropriate size control throughout while the Type II error decreases quickly. Empirically, increasing the dropout rate increases power.
-\vspace{-2ex}  
+  
 \paragraph{Coverage of intervals.}
 \label{sec:coverage-experiments}
-Other than the Nystr\"{o}m approximations for fast and practical interval computation in Appendix \ref{app:random-projections}, there is one more tweak that we encourage users to make in practice. We demonstrate in Section~\ref{sec:theory} that our intervals have asymptotic coverage, but this says nothing about its finite sample properties. Fortunately, \cite{candes2020adaptivecoverage} yields a simple enhancement. Since we estimate $\widehat{\sigma}$ through computing the residuals on a hold-out calibration set, we reuse the calibration set to adaptively grow or shrink our intervals according to the empirical prediction interval coverage on the calibration set. This procedure converges quickly (amounting to a doubling trick and binary search), and empirically is very helpful in increasing robustness and finite-sample performance.
+Other than the Nystr\"{o}m approximations for fast and practical interval computation in Appendix~A of \citet{fang2025statistical}, there is one more tweak that we encourage users to make in practice. We demonstrate in Section~\ref{sec:theory} that our intervals have asymptotic coverage, but this says nothing about its finite sample properties. Fortunately, \cite{candes2020adaptivecoverage} yields a simple enhancement. Since we estimate $\widehat{\sigma}$ through computing the residuals on a hold-out calibration set, we reuse the calibration set to adaptively grow or shrink our intervals according to the empirical prediction interval coverage on the calibration set. This procedure converges quickly (amounting to a doubling trick and binary search), and empirically is very helpful in increasing robustness and finite-sample performance.
 
-To examine the empirical performance of our intervals, we consider the Friedman function $\f(\bx) = 10\sin(\pi \bx_{1}\bx_{2})+20(\bx_{3}-0.5)^{2}+5\bx_{5}-10$ \citep{friedman2001greedy}. This is depicted as a raincloud plot in Figure \ref{fig:rainclouds}. Importantly, we consider two notions of coverage: marginal coverage, where coverage is averaged over test points, and conditional coverage, where the coverage is conditional on a test point. The first two rows depict the former, while the last two depict the latter. Our intervals perform reasonably well, attaining nominal coverage with the exception of the reproduction interval's coverage and the confidence interval's conditional coverage. In particular, the prediction interval performs very well after the adaptive coverage adjustment. Importantly, unlike the conformal benchmark that has a constant width at each point, our prediction intervals have different interval widths at each point, allowing users to identify ``hard'' examples. \aigen{Ablation studies examining how the dropout probability $p$, subsample rate $\xi$, and tree depth affect test power and confidence interval width are reported in \citet{fang2025statistical} and Appendix~\ref{app:rain-clouds}.\label{fig:dropout-tests}}
+To examine the empirical performance of our intervals, we consider the Friedman function $\f(\bx) = 10\sin(\pi \bx_{1}\bx_{2})+20(\bx_{3}-0.5)^{2}+5\bx_{5}-10$ \citep{friedman2001greedy}. This is depicted as a raincloud plot in Figure \ref{fig:rainclouds}. Importantly, we consider two notions of coverage: marginal coverage, where coverage is averaged over test points, and conditional coverage, where the coverage is conditional on a test point. The first two rows depict the former, while the last two depict the latter. Our intervals perform reasonably well, attaining nominal coverage with the exception of the reproduction interval's coverage and the confidence interval's conditional coverage. In particular, the prediction interval performs very well after the adaptive coverage adjustment. Importantly, unlike the conformal benchmark that has a constant width at each point, our prediction intervals have different interval widths at each point, allowing users to identify ``hard'' examples. Ablation studies examining how the dropout probability $p$, subsample rate $\xi$, and tree depth affect test power and confidence interval width are reported in \citet{fang2025statistical}.\label{fig:dropout-tests}
 
+\FloatBarrier
 \subsection{Conclusions and Further Work}
 \label{sec:discussions}
 We incorporate dropout and parallel boosting into the regularization procedure of \cite{zhou2022boulevard}, allowing for increased signal recovery and improved asymptotic variance. With the CLTs our algorithms enjoy, we construct confidence and prediction intervals, and hypothesis tests for variable importance. Numerical experiments empirically validate our algorithms and statistical procedures.
@@ -404,16 +420,18 @@ Our theoretical guarantees depend on structure--value isolation, non‑adaptivit
 \section{Part II: Statistical Inference for Explainable Boosting Machines}
 \label{sec:ch06-part2}
 
-\begin{aigenblock}
-While Part~I established pointwise asymptotic normality and sketched uncertainty quantification for general multidimensional regression trees, many scientific and high-stakes decision-making domains require interpretable generalized additive decompositions $f(\bx) = \mu + \sum_{k=1}^p f_k(x_k)$ together with componentwise confidence bands for each individual feature effect $f_k$. In Part~II, based on joint work with Haimo Fang, Jonathan Pipping, and Giles Hooker \citep{fang2026statistical}, we analyze cyclic univariate moving-average boosting (Algorithm~\ref{alg:brebm_ident}), establish finite-sample convergence to a block-structured backfitting fixed point and componentwise central limit theorems, and show that operating in histogram bin space reduces the per-query variance calculation from $O(n^3)$ to $O(M^3)$ where $M = \sum_{k=1}^p m_k \ll n$ is the total number of feature bins.
-\end{aigenblock}
+
+We established guarantees and methods for multi-dimensional regression trees in Part~I. Can we specialize to something more specific and get something more out of it? We examine the generalized additive model (GAM) or explainable boosting machine (EBM) case, where one fits a somewhat interpretable generalized additive decomposition $f(\bx) = \mu + \sum_{k=1}^p f_k(x_k)$ with boosted trees. Our aim is to do so with statistical guarantees, while providing componentwise confidence bands for each individual feature effect $f_k$. Based on joint work with Haimo Fang, Jonathan Pipping, and Giles Hooker \citep{fang2026statistical}, we analyze an analogous procedure for EBMs in Algorithm~\ref{alg:brebm_ident}. We establish finite-sample convergence to a fixed point and provide a central limit theorem, and also show that operating in histogram bin space reduces the per-query variance calculation from $O(n^3)$ to $O(M^3)$, where $M$ is the total number of feature bins.
+
+
+\FloatBarrier
 \subsection{Introduction}
-	Explainable Boosting Machines (EBM) \citep{yin2012intelligible, nori2019interpretmlunifiedframeworkmachine} have emerged as a popular ``glass-box'' model that learns a Generalized Additive Model (GAM) \citep{hastie1986gams}, $\f(\bx) = \sum_{k=1}^{p}\f^{(k)}(\bx^{(k)})$, by fitting univariate gradient boosted regression trees to each feature. While EBMs provide a clear graphical representation for the effects of each feature, these are still point estimates, and vanilla EBMs \citep{yin2012intelligible} compute variance estimates via bootstrapping, which is computationally intensive and only heuristically justified. Although GAMs fitted via classical spline backfitting enjoy asymptotic confidence intervals \citep{2f43af29-e27b-3b6f-9c3a-d7c3bd53adac} and conformal prediction yields marginal prediction intervals, neither directly supplies frequentist feature-wise confidence intervals for tree-based EBM components. \aigen{Extended motivation comparing black-box post-hoc explanations and glass-box additive models, together with 1D and UCI Obesity feature-effect visualizations, is provided in \citet{fang2026statistical}.\label{fig:ebm-effects-wide}\label{fig:coverage-1d}}
+	Explainable Boosting Machines (EBM) \citep{yin2012intelligible, nori2019interpretmlunifiedframeworkmachine} have emerged as a popular ``glass-box'' model that learns a Generalized Additive Model (GAM) \citep{hastie1986gams}, $\f(\bx) = \sum_{k=1}^{p}\f^{(k)}(\bx^{(k)})$, by fitting univariate gradient boosted regression trees to each feature. While EBMs provide a clear graphical representation for the effects of each feature, these are still point estimates, and vanilla EBMs \citep{yin2012intelligible} compute variance estimates via bootstrapping, which is computationally intensive and only heuristically justified. Although GAMs fitted via classical spline backfitting enjoy asymptotic confidence intervals \citep{2f43af29-e27b-3b6f-9c3a-d7c3bd53adac} and conformal prediction yields marginal prediction intervals, neither directly supplies frequentist feature-wise confidence intervals for tree-based EBM components. Extended motivation comparing black-box post-hoc explanations and glass-box additive models, together with 1D and UCI Obesity feature-effect visualizations, is provided in \citet{fang2026statistical}.\label{fig:ebm-effects-wide}\label{fig:coverage-1d}
 
     \paragraph{Our contributions.}
      Restricting the regression function to the class of GAMs yields interpretability, but the existing Boulevard theory \citep{zhou2022boulevard, fang2025statistical} does not directly apply: EBMs induce \emph{feature-specific} structure matrices and kernels whose interaction must be controlled under centering and GAM identifiability to establish asymptotic normality for each additive component. To handle these challenges, we make the following contributions:
      
-	\vspace{-2ex}
+	
 	\begin{itemize}
 		\item \textbf{Asymptotic Theory.} We establish central limit theorems for three variations of EBMs (parallelized, backfitting-like parallelized, and sequential), showing that the Boulevard-regularized ensemble converges to a feature-wise kernel ridge regression. The resulting predictions are asymptotically normal and achieve the minimax-optimal MSE of $O(pn^{-2/3})$ for fitting Lipschitz $p$-dimensional GAMs \citep{yuan2015minimaxoptimalratesestimation}. This avoids the curse of dimensionality, significantly improving upon the rates of \cite{zhou2022boulevard, fang2025statistical}.
 		
@@ -423,7 +441,8 @@ While Part~I established pointwise asymptotic normality and sketched uncertainty
         This bin-based implementation runs in an additional lower-order $O(pm^2)$ time per training round, $O(pm^3)$ kernel precomputation time, and $O(pm^2)$ interval query time, where $p$ is the number of features and $m$ the maximum number of bins per-feature. As the number of bins is usually capped at $255$ or $511$, this is independent of the number of samples $n$!
 	\end{itemize}
 
-	\subsection{Setup and Notation}
+	\FloatBarrier
+\subsection{Setup and Notation}
 	\label{ch06b:sec:setup}
 	
 	Let $(\bX_n, \by_n) = (\bx_i,y_i)_{i=1}^n$ be i.i.d.\ samples with $\bx_i=(\bx_i^{(1)},\ldots,\bx_i^{(p)})^\top$. Let $\jmat=\bI_n-\frac{1}{n}\bone\bone^\top$ denote the centering projector. We adopt the standard GAM identifiability convention that each component is centered on the training set: $\sum_{i=1}^n \f^{(k)}(\bx_i^{(k)})=0$ for all $k$, so the intercept equals the sample mean. Then:
@@ -437,12 +456,13 @@ While Part~I established pointwise asymptotic normality and sketched uncertainty
 		Assume the covariates have a bounded density on their support: $0<c_1\leq \mu(\mathbf{x}) \leq c_2<\infty$.  Each component function $\f^{(k)}:\mathbb{R}\to\mathbb{R}$ is mean--zero with respect to the marginal of $\bx^{(k)}$, and is $L$-Lipschitz. The intercept $\bbeta$ is defined as the unconditional mean of the response: $\bbeta := \E_{\bx, \epsilon}[y] = \int y \, d\mu_{\bx}(x)\, d\mu_\epsilon(\epsilon).$
 	\end{assumption}
 	
-	\paragraph{Boulevard Regularization.} \aigen{As introduced in Section~\ref{sec:setup}, Boulevard regularization \citep{zhou2022boulevard} replaces the standard additive boosting update with the moving average $\widehat{\f}_b \leftarrow \frac{b-1}{b}\f_{b-1}+\frac{\lambda}{b}\bt_b$; we extend this moving-average stabilization below to centered univariate trees across $p$ additive components.}
+	\paragraph{Boulevard Regularization.} As introduced in Section~\ref{sec:setup}, Boulevard regularization \citep{zhou2022boulevard} replaces the standard additive boosting update with the moving average update $\widehat{\f}_b \leftarrow \frac{b-1}{b}\f_{b-1}+\frac{\lambda}{b}\bt_b$. Here, we extend this moving-average stabilization below to centered univariate trees across $p$ additive components.
 
-	\subsection{Algorithms} \label{ch06b:sec:algorithms}
+	\FloatBarrier
+\subsection{Algorithms} \label{ch06b:sec:algorithms}
     
 	\begin{algorithm}[ht!]
-		\caption{\aigen{Cyclic Univariate Moving-Average Boosting for Generalized Additive Models}}
+		\caption{Cyclic Univariate Moving-Average Boosting for Generalized Additive Models}
 		\label{alg:brebm_ident}
 		\begin{algorithmic}[1]
 			\State \textbf{Input:} $\mathbf{X}\in\mathbb{R}^{n\times p}$, $\mathbf{y}\in\mathbb{R}^n$, subsample rate $\xi$, learning rate $\lambda$, rounds $B$, truncation level $M>0$.
@@ -464,7 +484,7 @@ While Part~I established pointwise asymptotic normality and sketched uncertainty
 	\end{algorithm}
 
 	\begin{algorithm}[ht!]
-		\caption{\aigen{Leave-One-Out Parallel Moving-Average Boosting for Generalized Additive Models}}
+		\caption{Leave-One-Out Parallel Moving-Average Boosting for Generalized Additive Models}
 		\label{alg:ebm_bratp}
 		\begin{algorithmic}[1]
 			\State \textbf{Input:} $\mathbf{X}\in\mathbb{R}^{n\times p}$, $\mathbf{y}\in\mathbb{R}^n$, subsample rate $\xi$, rounds $B$, truncation level $M>0$.
@@ -481,7 +501,7 @@ While Part~I established pointwise asymptotic normality and sketched uncertainty
 			\State $\f_b^{(k)} \gets \frac{b-1}{b} \f_{b-1}^{(k)} + \frac{1}{b}\,\widetilde \bt_b^{(k)}$.
 			\EndFor
 			\EndFor
-			\State \textbf{Output:} $\widehat \f(x) \gets \widehat{\bbeta}_B + 2\sum_{k=1}^p \f_k^{(B)}(\bx^{(k)})$.
+			\State \textbf{Output:} $\widehat \f(x) \gets \widehat{\bbeta}_B + \sum_{k=1}^p \f_k^{(B)}(\bx^{(k)})$.
 		\end{algorithmic}
 	\end{algorithm}
 	
@@ -492,22 +512,23 @@ While Part~I established pointwise asymptotic normality and sketched uncertainty
 	$$
 	\widehat{\f}_b(\bx) \underset{b\to\infty}{\overset{a.s.}{\longrightarrow}} \bar{\by}+ \sum_{k=1}^{p}\E[\sveck(\bx)]^\top \jmat[\bI + \jmat\bK]^{-1}\by,
 	$$
-	where $\bK = \sum_{k=1}^{p} \Kmatk$. \aigen{A sequential random-cyclic warmup variant that samples a single feature $k \sim \mathrm{Unif}(\{1,\dots,p\})$ per boosting round and converges to the same fixed point without feature-level parallelism is analyzed in \citet{fang2026statistical} (Appendix~\ref{ch06b:app:algorithms}).\label{alg:brebm_random_cyclic}}
+	where $\bK = \sum_{k=1}^{p} \Kmatk$. A sequential random-cyclic warmup variant that samples a single feature $k \sim \mathrm{Unif}(\{1,\dots,p\})$ per boosting round and converges to the same fixed point without feature-level parallelism is given as Algorithm~3 in Appendix~C of \citet{fang2026statistical}.\label{alg:brebm_random_cyclic}
 	
 	\paragraph{Leave-one-out procedure.} Because Algorithm~\ref{alg:brebm_ident} converges to $\frac{\lambda}{1+\lambda} \f \leq \f/2$ and requires rescaling by $\frac{1+\lambda}{\lambda}$, we provide an alternative inspired by the backfitting-like procedure of \cite{fang2025statistical} in Algorithm \ref{alg:ebm_bratp} that does not require rescaling. This hybrid backfitting-boosting procedure amounts to omitting predictions from trees trained on feature $\bx^{(k)}$ when fitting a new tree $\bt_{b}^{(k)}$ for it -- instead using leave-one-feature-out residuals $\by_i - (\widehat{\bbeta}_{b-1}+\sum_{\ell\neq k}\f_{b-1}^{(\ell)}(\bx_i^{(\ell)}))$. Informally, Algorithm \ref{alg:ebm_bratp} converges to:
 	$$
 	\bar{\by}+ \sum_{k=1}^{p}\E[\sveck(\bx)]^\top (\bI - \E\Smatk)^{-1} \jmat\Big[\bI-(\bI+\mathcal{K})^{-1}\mathcal{K}\Big]\by,
 	$$
-    where $\mathcal{K}:=\sum_{k=1}^p(\mathbf{I}-\mathbb{E} \mathbf{S}^{(k)})^{-1} \mathbf{J}_n \mathbb{E} \mathbf{S}^{(k)}$. \aigen{Detailed comparisons between Algorithms~\ref{alg:brebm_ident}--\ref{alg:ebm_bratp}, vanilla EBMs, and multidimensional Boulevard are given in \citet{fang2026statistical}.}
+    where $\mathcal{K}:=\sum_{k=1}^p(\mathbf{I}-\mathbb{E} \mathbf{S}^{(k)})^{-1} \mathbf{J}_n \mathbb{E} \mathbf{S}^{(k)}$. Detailed comparisons between Algorithms~\ref{alg:brebm_ident}--\ref{alg:ebm_bratp}, vanilla EBMs, and multidimensional Boulevard are given in \citet{fang2026statistical}.
 	
-    \subsection{Theory}
+    \FloatBarrier
+\subsection{Theory}
     \label{ch06b:sec:theory}
-    \aigen{We adopt the regression tree and structure matrix definitions from Definitions~\ref{defn:regression-trees} and \ref{defn:structure-matrix} in Section~\ref{sec:setup}, applied to univariate partitions along each coordinate $k \in \{1,\dots,p\}$.\label{def:regression-trees}\label{def:structure-vec-mat}}
+    We adopt the regression tree and structure matrix definitions from Definitions~\ref{defn:regression-trees} and \ref{defn:structure-matrix} in Section~\ref{sec:setup}, applied to univariate partitions along each coordinate $k \in \{1,\dots,p\}$.\label{def:regression-trees}\label{def:structure-vec-mat}
 	Following \cite{zhou2022boulevard, fang2025statistical}, we require that the tree \emph{structures} be separated from the leaf  \emph{values}, and stabilize after a burn-in period:
 	\begin{assumption}[Integrity]
 		\label{aspt:integrity}
 		Assume
-        \vspace{-2ex}
+        
 		\begin{enumerate}
 			\item (Structure-Value Isolation) The density for $\bs_b(\bx)$ is independent from the terminal leaf value $\by\in\mathbb{R}$.
 			\item (Non-adaptivity) For each feature $k$, there exists a set of probability measures $\mathcal{Q}^{(k)}_n$ for tree structures such that all tree structures $\Smatk_b$ are independent draws from $\mathcal{Q}^{(k)}_n$ after some finite $b'$.
@@ -520,7 +541,7 @@ While Part~I established pointwise asymptotic normality and sketched uncertainty
 		\label{ch06b:aspt:leaf-diameter}
 		Write $\mathsf{diam}(A)=\sup_{\bx_1,\bx_2\in A}\norm{\bx_1-\bx_2}$. For any leaf $A$ in a tree with structure $\Pi\in Q_n^{(k)}, \forall k = 1, \cdots, p$, we need $\sup_{A \in \Pi} \mathsf{diam}(A) =  O(d_n) = O(n^{-{1}/{3}})=o(\frac{1}{\log n})$.
 	\end{assumption}
-	\vspace{-1ex}
+	
 	\begin{assumption}[Increased Minimal Leaf Size]
 		\label{ch06b:aspt:ub-minimal-leaf-size}
 		For any $\nu >0$, the leaf geometric volume $v_n$ is bounded such that \(v_n =n^{-\frac{2}{3}+\nu}<n^{-\frac{1}{3}}=O(d_n)\).
@@ -531,7 +552,7 @@ While Part~I established pointwise asymptotic normality and sketched uncertainty
 	\end{assumption}
 
     \paragraph{Feature-specific (specialized) kernels.}
-	Unlike \citet{zhou2022boulevard} and \citet{fang2025statistical}, which consider a single expected kernel $\E\bS$, EBMs induce \emph{feature-specific} kernels $\Kmatk:=\E[\Smatk]$, enabling a characterization of partial dependence and feature-wise convergence and confidence intervals. \aigen{The warmup fixed-point analysis for sequential random feature updates is deferred to \citet{fang2026statistical}.}
+	Unlike \citet{zhou2022boulevard} and \citet{fang2025statistical}, which consider a single expected kernel $\E\bS$, EBMs induce \emph{feature-specific} kernels $\Kmatk:=\E[\Smatk]$, enabling a characterization of partial dependence and feature-wise convergence and confidence intervals. We defer the warmup fixed-point analysis for sequential random feature updates to \citet{fang2026statistical}.
 
     \paragraph{Theory for Algorithm \ref{alg:brebm_ident}.}
     \label{subsec:alg.1}
@@ -577,7 +598,7 @@ While Part~I established pointwise asymptotic normality and sketched uncertainty
 	\end{theorem}
 
     \paragraph{Theory for Algorithm \ref{alg:ebm_bratp}.}
-    Algorithm \ref{alg:ebm_bratp} does not rely on Assumption \ref{aspt:proj-orth}, and only depends on a weaker assumption below (verified empirically in Table~\ref{tab:kernel_distinctness}).
+    Algorithm \ref{alg:ebm_bratp} does not rely on Assumption \ref{aspt:proj-orth}, and only depends on a weaker assumption below (verified empirically in Table~10 of \citet{fang2026statistical}).
     \begin{assumption}[Feature-kernel distinctness]
 		\label{aspt:kernel-spec}
 		Let $\Kmatk=\E[\Smatk]$. There exists $c_3<1$ such that, for all $a\ne k$,
@@ -590,7 +611,8 @@ While Part~I established pointwise asymptotic normality and sketched uncertainty
 
     \begin{theorem}
 		\label{thm:finite-sample-convergence-2}
-		Denote the prediction using feature $k$ at boosting round $b$ as $\widehat{\mathbf{y}}^{(k)}_b = \frac{1}{b}\sum_{s=1}^bt^{(s, k)}(\mathbf{x}^{(k)})$.
+		Denote the prediction using feature $k$ at boosting round $b$ as
+\[\widehat{\mathbf{y}}^{(k)}_b = \frac{1}{b}\sum_{s=1}^bt^{(s, k)}(\mathbf{x}^{(k)}).\]
 		Define the aggregated kernel $\mathcal{K}:=\sum_{k=1}^{p}(\bI-\E\Smatk)^{-1}\jmat\E\Smatk$. Define feature-wise fixed points
 		\[
 		\widetilde{\mathbf{y}}_k^* = (\bI-\E\Smatk)^{-1} \jmat\E\Smatk\left[\bI - \left(I+\mathcal{K}\right)^{-1}\mathcal{K}\right]\mathbf{y}.
@@ -609,48 +631,53 @@ While Part~I established pointwise asymptotic normality and sketched uncertainty
 		$ almost surely.
 	\end{lemma}
 
+    \begin{samepage}
     \begin{theorem}[Asymptotic Normality]
 		\label{thm:unconditional-clt}
 		Define $c_A = \frac{\lambda}{1+\lambda}, c_B=1 $. For all $k = 1, \cdots, p$, we have that:
 		$$\norm{\rveck_E(\bx)}^{-1}\left(\widehat{\f}_E^{(k)}(\bx)-c_E\f^{(k)}(\bx)\right) \overset{d}{\rightarrow} \mathcal{N}(0, \sigma^2)
 		$$
 	\end{theorem}
+    \end{samepage}
 
-    Normality of the intercept term $\hat{\bbeta}$ is also established in Lemma~\ref{thm:baseline-clt}, and our CLTs yield the minimax-optimal risk bound for Lipschitz $p$-dimensional GAMs \citep{yuan2015minimaxoptimalratesestimation}:
+    Normality of the intercept term $\hat{\bbeta}$ is also established in Theorem~F.15 of \citet{fang2026statistical}, and our CLTs yield the minimax-optimal risk bound for Lipschitz $p$-dimensional GAMs \citep{yuan2015minimaxoptimalratesestimation}:
     \begin{corollary}
     \label{cor:risk-bound}
         $\E[(\frac{1}{c_E}\hat{\f}_E^{(k)}(\bx)-\f^{(k)}(\bx))^2] \lesssim \frac{\sigma^2}{c_E^2}p\,n^{-\frac{2}{3}}$.
     \end{corollary}
 
-    \begin{figure*}[ht!]
-     \vspace{-2ex}\centering\includegraphics[width=0.7\linewidth]{figures/ch06/plots_ebm/feature_interval_plots.png}\vspace{-2ex}
+    \begin{figure*}[htbp]
+     \centering\includegraphics[width=\linewidth,trim={0bp 0bp 273.6bp 0bp},clip]{figures/ch06/plots_ebm/feature_interval_plots.png}\par\medskip
+\includegraphics[width=0.612903\linewidth,trim={446.4bp 0bp 0bp 0bp},clip]{figures/ch06/plots_ebm/feature_interval_plots.png}
         \caption[Per-feature confidence intervals and empirical coverage on a synthetic GAM]{Per-feature CIs and coverages for $f(x)=-5+10\sin(\pi x^{(1)}) + 5\cos(\pi x^{(2)}) + 20(x^{(2)}-0.5)^2  +10x^{(3)} - 5x^{(4)}$.}
         \label{fig:feature-coverage}
-        \vspace{-2ex}
+        
     \end{figure*}
     
-	\subsection{Inference and Computation}
+	\FloatBarrier
+\subsection{Inference and Computation}
     We now construct practical intervals from Theorem~\ref{thm:unconditional-clt} and show how to compute the required standard errors in \emph{bin space} so that inference time is independent of $n$, using a consistent variance estimate $\hat{\sigma}^2$.
     
     \paragraph{Confidence, Reproduction, and Prediction Intervals.}
     We construct $(1-\alpha)$ intervals as follows:
-    \vspace{-2ex}
+    
     \begin{itemize}
         \item \textbf{Feature effect CIs:} $c_E^{-1}\widehat{\f}^{(k)}_E(\bx)\ \pm\ z_{1-\alpha/2}\,c_E^{-1}\hat{\sigma}\,\lVert\rveck_E(\bx)\rVert$ yields a $(1-\alpha)$-confidence interval for $\f^{(k)}(\bx^{(k)})$ (validated in Figure~\ref{fig:feature-coverage}).
-        \item \textbf{Intercept CI:} By Lemma~\ref{thm:baseline-clt}, $\widehat{\bbeta}\pm z_{1-\alpha/2}\,\hat{\sigma}/\sqrt{n}$.
+        \item \textbf{Intercept CI:} By Theorem~F.15 of \citet{fang2026statistical}, $\widehat{\bbeta}\pm z_{1-\alpha/2}\,\hat{\sigma}/\sqrt{n}$.
         \item \textbf{Overall response CI and PI:} For $\widehat{f}_E(\bx)=\widehat{\bbeta}+c_E^{-1}\sum_{k=1}^p \widehat{\f}^{(k)}_E(\bx)$, a $(1-\alpha)$ confidence interval is $\widehat{f}_E(\bx)\ \pm\ z_{1-\alpha/2}c_E^{-1}\hat{\sigma}\sqrt{\frac{1}{n}+\|\sum_{k=1}^p \rveck_E(\bx)\|_2^2}$, where $\|\sum_{k=1}^p \rveck_E(\bx)\|_2^2 = \sum_{k=1}^p \|\rveck_E(\bx)\|_2^2$ under Assumption~\ref{aspt:proj-orth}; scaling the CI width by $\sqrt{2}$ yields reproduction intervals, and replacing $\|\rveck_E(\bx)\|_2$ by $\sqrt{1+\|\rveck_E(\bx)\|_2^2}$ yields prediction intervals.
     \end{itemize}
-    \vspace{-1ex}
+    
 
-    \paragraph{Binning.} Because EBMs \citep{nori2019interpretmlunifiedframeworkmachine} utilize histogram trees, we compress all $n$ samples along feature $k$ into $m_k\!\ll\!n$ histogram bins and work entirely in \emph{bin space} (see Appendices~\ref{app:binning} and \ref{append:what_we_lose_by_binning}). Decomposing the structure matrix in bin space reduces computing $\|\rveck(\bx)\|_2$ to solving an $m_k\times m_k$ linear system and computing two $m_k$-length dot products. Denoting $m = \max_k m_k$, caching $\bM$ takes $O(pm^3)$ time and each per-point inference query takes $O(m^2)$ time -- independent of $n$ when $m$ is capped (e.g., at 255 or 511), outperforming the $O(nd_{\text{eff}}^2)$ Nystr\"om runtime of Part~I.
+    \paragraph{Binning.} Because EBMs \citep{nori2019interpretmlunifiedframeworkmachine} utilize histogram trees, we compress all $n$ samples along feature $k$ into $m_k\!\ll\!n$ histogram bins and work entirely in \emph{bin space} (see Appendix~D of \citet{fang2026statistical}). Decomposing the structure matrix in bin space reduces computing $\|\rveck(\bx)\|_2$ to solving an $m_k\times m_k$ linear system and computing two $m_k$-length dot products. Denoting $m = \max_k m_k$, caching $\bM$ takes $O(pm^3)$ time and each per-point inference query takes $O(m^2)$ time -- independent of $n$ when $m$ is capped (e.g., at 255 or 511), outperforming the $O(nd_{\text{eff}}^2)$ Nystr\"om runtime of Part~I.
     
-	\subsection{Numerical Experiments}
+	\FloatBarrier
+\subsection{Numerical Experiments}
     \label{ch06b:sec:experiments}
-    \paragraph{Predictive Accuracy and Overfitting Resistance.} \aigen{Comparisons of test MSE across Optuna-tuned UCI benchmarks and overfitting trajectories on $f(x)=\sin(4\pi x)$ and the Diabetes dataset \citep{Efron_2004} demonstrating that Algorithm~\ref{alg:brebm_ident} and EBM resist overfitting without early stopping are reported in \citet{fang2026statistical}.\label{fig:mse-horse-races}\label{fig:overfit_mse}}
+    \paragraph{Predictive Accuracy and Overfitting Resistance.} Comparisons of test MSE across Optuna-tuned UCI benchmarks and overfitting trajectories on $f(x)=\sin(4\pi x)$ and the Diabetes dataset \citep{Efron_2004} demonstrating that Algorithm~\ref{alg:brebm_ident} and EBM resist overfitting without early stopping are reported in \citet{fang2026statistical}.\label{fig:mse-horse-races}\label{fig:overfit_mse}
     
-    \paragraph{Interval Coverage and Scalability.} Figures~\ref{fig:feature-coverage} and \ref{fig:coverage-rates} validate the empirical coverage and width of our feature-wise and overall confidence, prediction, and reproduction intervals. We further evaluate scalability in higher-dimensional correlated synthetic additive models for Algorithm~\ref{alg:ebm_bratp} under Assumption~\ref{aspt:kernel-spec} in Table~\ref{tab:vanilla_vs_inferable_gam}, and on high-dimensional real datasets ($p\approx 95$--$127$) in Table~\ref{fig:highdim-real-table}. Bootstrap EBMs severely under-cover and are slow due to repeated refits, whereas Algorithm~\ref{alg:ebm_bratp} attains near-nominal $95\%$ coverage ($0.943$--$0.956$) with lower RMSE, tighter intervals, and substantially faster runtime.
+    \paragraph{Interval Coverage and Scalability.} Figures~\ref{fig:feature-coverage} and \ref{fig:coverage-rates} validate the empirical coverage and width of our feature-wise and overall confidence, prediction, and reproduction intervals. We further evaluate scalability in higher-dimensional correlated synthetic additive models for Algorithm~\ref{alg:ebm_bratp} under Assumption~\ref{aspt:kernel-spec} in Table~\ref{tab:vanilla_vs_inferable_gam}, and on high-dimensional real datasets ($p\approx 95$--$127$) in Table~\ref{fig:highdim-real-table}. Bootstrap EBMs severely under-cover and are slow due to repeated refits, whereas Algorithm~\ref{alg:ebm_bratp} attains near-nominal $95\%$ coverage ($0.943$--$0.956$).
     
-    \begin{figure}[ht!]
+    \begin{figure}[htbp]
         \centering\includegraphics[width=\linewidth]{figures/ch06/plots_ebm/coverage_rates.png}
         \caption[Empirical coverage and interval width across 50 trials on a synthetic GAM]{Coverage and width of our intervals over $50$ trials, $n=2000$, on the same function as Figure \ref{fig:feature-coverage}.}
         \label{fig:coverage-rates}
@@ -658,7 +685,7 @@ While Part~I established pointwise asymptotic normality and sketched uncertainty
     
     \begin{table}[H]
     \centering
-    \scriptsize
+    \small
     \setlength{\tabcolsep}{3.2pt} % tighten columns to fit one column
     \renewcommand{\arraystretch}{1.15} % add vertical breathing room
     
@@ -703,10 +730,10 @@ While Part~I established pointwise asymptotic normality and sketched uncertainty
 
     \begin{table}[H]
     \centering
-    \scriptsize
+    \small
     \setlength{\tabcolsep}{3.5pt}
 
-    % ---- Table A: Algorithm 2 (inference + training) ----
+    %  -- - Table A: Algorithm 2 (inference + training)  -- -
     \begin{tabular}{@{}l r r c c c@{}}
         \toprule
         Dataset & $n$ & $p$ &
@@ -723,7 +750,7 @@ While Part~I established pointwise asymptotic normality and sketched uncertainty
 
     \vspace{0.35em}
 
-    % ---- Table B: Baseline accuracy/runtime (training) ----
+    %  -- - Table B: Baseline accuracy/runtime (training)  -- -
     \begin{tabular}{@{}l c c c c@{}}
         \toprule
         Dataset &
@@ -743,7 +770,8 @@ While Part~I established pointwise asymptotic normality and sketched uncertainty
     \label{fig:highdim-real-table}
     \end{table}
 
-    \subsection{Conclusion}
+    \FloatBarrier
+\subsection{Conclusion}
 	Adopting Boulevard regularization within EBMs removes the need for early stopping and yields a feature-wise kernel ridge regression limit with componentwise central limit theorems, enabling asymptotically valid confidence intervals, prediction intervals, and variable-importance tests computable in histogram bin space in time independent of $n$. Extensions to pairwise interactions \citep{lengerich2020purifying}, varying-coefficient models \citep{zhou2022decision}, and non-Gaussian outcomes are promising directions for future work.
 	
 	

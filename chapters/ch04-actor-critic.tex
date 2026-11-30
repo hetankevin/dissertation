@@ -1,7 +1,9 @@
 \chapter{STATISTICALLY EFFICIENT ACTOR--CRITIC METHODS}
 \label{ch:actor-critic}
 
-\aigen{\emph{This chapter is based on joint work with Wei Fan and Yuting Wei \citep{tan2025actor}: Kevin Tan, Wei Fan, and Yuting Wei, ``Actor-Critics Can Achieve Optimal Sample Efficiency, in Proceedings of the 42nd International Conference on Machine Learning (ICML), PMLR 267, 2025. The dissertation author carried out the problem formulation, algorithm design, experiments, and writing, with the theoretical analysis and proofs developed jointly with Wei Fan.}}
+\noindent This chapter is adapted from the following paper:
+\par\noindent \bibentry{tan2025actor}.
+\par\noindent The dissertation author carried out the problem formulation, algorithm design, experiments, and writing, with the theoretical analysis and proofs developed jointly with Wei Fan.
 
 \section{Introduction}
 % \section{Background and motivation}
@@ -52,10 +54,12 @@ However, the problem is unresolved with general function approximation -- the be
 
 
 
-\begin{table*}[t!]
+\begin{table*}[p]
     \centering
-    \scalebox{0.69}{
-    \begin{tabular}{c|c|c|c}
+    \small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.45}
+    \begin{tabular}{>{\centering\arraybackslash}m{92pt}|>{\centering\arraybackslash}m{133pt}|>{\centering\arraybackslash}m{128pt}|>{\centering\arraybackslash}m{89pt}}
     \toprule
         Algorithm & Sample Complexity & Regret & Remarks \tabularnewline
         \toprule
@@ -63,34 +67,33 @@ However, the problem is unresolved with general function approximation -- the be
         \citet{agarwal2020pcpgpolicycoverdirected} &  $ d^3H^{15}\log|\gA|/\epsilon^{11}$ &
         None &
         \tabularnewline
-        \citet{zanette2021cautiously} & $H^4\log|\gA|/\epsilon^2 + d^3H^{13}\log|\gA|/\epsilon^3$ &
-        $\sqrt{H^4\log|\gA|\log|\gA|T} + \sqrt{d^3H^{13}T}$& \centering \vline
+        \citet{zanette2021cautiously} & $\begin{gathered}H^4\log|\gA|/\epsilon^2 \\ {}+ d^3H^{13}\log|\gA|/\epsilon^3\end{gathered}$ &
+        $\begin{gathered}\sqrt{H^4\log|\gA|\log|\gA|T} \\ {}+ \sqrt{d^3H^{13}T}\end{gathered}$& \centering \vline
         \tabularnewline
-        \citet{zhong2023theoretical} & $d^3H^8\log|\gA|/\epsilon^4 + d^5H^4/\epsilon^2$ &
-        $\sqrt{d^3H^8\log|\gA|T} + \sqrt{d^5H^4T}$&Linear MDPs only
+        \citet{zhong2023theoretical} & $\begin{gathered}d^3H^8\log|\gA|/\epsilon^4 \\ {}+ d^5H^4/\epsilon^2\end{gathered}$ &
+        $\begin{gathered}\sqrt{d^3H^8\log|\gA|T} \\ {}+ \sqrt{d^5H^4T}\end{gathered}$&Linear MDPs only
         \tabularnewline
         \citet{sherman2023rate}& $d^4H^7\log|\gA|/\epsilon^2$ & $\sqrt{d^4H^7\log|\gA|T}$ & \centering \vline
         \tabularnewline
         \citet{cassel2024warm} & 
-        $dH^5\log|\gA|/\epsilon^2 + d^3H^4/\epsilon^2$
-        & $\sqrt{dH^5\log|\gA|T} + \sqrt{d^3H^4T}$
+        $\begin{gathered}dH^5\log|\gA|/\epsilon^2 \\ {}+ d^3H^4/\epsilon^2\end{gathered}$
+        & $\begin{gathered}\sqrt{dH^5\log|\gA|T} \\ {}+ \sqrt{d^3H^4T}\end{gathered}$
         & 
         \tabularnewline
         \toprule
-        \citet{zhou2023offline} & $(\log|\gA|+C_{\text{npg}}^3\wedge C_{\off}^6)\log|\gF|H^{14}/\epsilon^6$& Linear & Requires offline data
+        \citet{zhou2023offline} & $\begin{gathered}(\log|\gA|+C_{\text{npg}}^3\wedge C_{\off}^6)\\ \log|\gF|H^{14}/\epsilon^6\end{gathered}$& Linear & Requires offline data
         \tabularnewline
         \citet{liu2023optimistic} & $d\log|\gA|\log|\gF|H^6/\epsilon^3$& None & ``Good'' case only, $1/\epsilon^4$ generally 
         
         \tabularnewline
-        \aigen{Algorithm~\ref{alg:DOUHUA} (Sec.~\ref{sec:douhua-easy})} & $\tcbhighmath[colframe=ballblue]{H^4\log|\gA|/{\epsilon^2} + dH^4\log|\gF|/\epsilon^2}$ & $\tcbhighmath[colframe=ballblue]{\sqrt{H^4\log|\gA|T} + \sqrt{dH^4\log|\gF|T}}$ & ``Good'' case only, vacuous generally
+        Algorithm~\ref{alg:DOUHUA} (Sec.~\ref{sec:douhua-easy}) & $\tcbhighmath[colframe=ballblue]{\begin{gathered}H^4\log|\gA|/{\epsilon^2} \\ {}+ dH^4\log|\gF|/\epsilon^2\end{gathered}}$ & $\tcbhighmath[colframe=ballblue]{\begin{gathered}\sqrt{H^4\log|\gA|T} \\ {}+ \sqrt{dH^4\log|\gF|T}\end{gathered}}$ & ``Good'' case only, vacuous generally
         
         \tabularnewline
-        \aigen{Algorithm~\ref{alg:NORA} (Sec.~\ref{sec:nora-hard})} & $\tcbhighmath[colframe=red]{dH^5\log|\gA|/{\epsilon^2} + dH^4\log|\gF|/{\epsilon^2}}$ & $\tcbhighmath[colframe=red]{\sqrt{dH^5\log|\gA|T} + \sqrt{dH^4\log|\gF|T}}$ & 
+        Algorithm~\ref{alg:NORA} (Sec.~\ref{sec:nora-hard}) & $\tcbhighmath[colframe=red]{\begin{gathered}dH^5\log|\gA|/{\epsilon^2} \\ {}+ dH^4\log|\gF|/{\epsilon^2}\end{gathered}}$ & $\tcbhighmath[colframe=red]{\begin{gathered}\sqrt{dH^5\log|\gA|T} \\ {}+ \sqrt{dH^4\log|\gF|T}\end{gathered}}$ & 
         Holds generally
         \tabularnewline
         \bottomrule
     \end{tabular}
-    }
     \caption[Comparison of sample complexity and regret bounds for online actor--critic methods]{Comparison of our work to existing literature. Algorithm~\ref{alg:NORA} achieves the best known bound for actor-critic methods with general function approximation, and resolves an open problem on whether $\sqrt{T}$ regret or $1/\epsilon^2$ sample complexity is achievable in this scenario.}
     \label{tab:bounds-ac}
 \end{table*}
@@ -130,7 +133,7 @@ algorithm that only additionally requires $N_{\off} \geq c_{\off}^*(\gF,\Pi)dH^4
 %Our second technical contribution is in developing methodology for implementing optimism when the actor is parametrized by a neural network. Although this was first proposed for contextual bandits by \citet{zhou2020neuralcontextualbanditsucbbased}, implementing optimism through the use of neural tangent prediction intervals has not been done in RL. To do so, we leverage the equivalence between the natural policy gradient update for a log-linear policy class parametrized with neural tangent kernel features and natural policy gradient with a neural network actor \citep{zhou2023offline}. We provide an end-to-end regret bound for this procedure that depends on the effective dimension as in \citet{zhou2020neuralcontextualbanditsucbbased} and not the norm of parameters in the neural network as in \citet{zhou2023offline}.\footnote{Although the regret bound as presented in \citet{zhou2023offline} is independent of the number of parameters, there is a linear dependence in the number of parameters that shows up in the number of on-policy and offline samples required for policy evaluation. This consequently affects the sample complexity by this amount.} We remark that the former can be significantly smaller than the latter, and achieving this dependence in the context of RL is nontrivial.
 
 \paragraph{Notation.} We write $\gN_A(\rho)$ for the $\rho$-covering number over a set $A$, and in a small abuse of notation use $\gN_{A,B}(\rho)$ to denote the $\rho$-covering number over the set $A \cup B$. We use standard big-O and little-O notation within this chapter. $O(g(n))$ denotes the set of functions $f(n)$ such that there exist positive constants $C$ and $n_0$ such that $0 \leq f(n) \leq C\cdot g(n)$ for all $n \geq n_0$. When we say a function is $O(g(n))$, we say that it grows no faster than $g(n)$ asymptotically.
-$o(g(n))$ denotes the same, except that the inequality $0 \leq f(n) < C\cdot g(n)$ is strict, and so grows strictly slower than $g(n)$ asymptotically. $\Omega(g(n))$ involves the inequality $0 \leq C\cdot g(n) \leq f(n)$, and so denotes the set of functions $f(n)$ that grow at least as fast as $g(n)$. Finally, $\Theta(g(n))$ denotes the set of functions that are both $O(g(n))$ and $\Omega(g(n))$.
+$o(g(n))$ denotes the set of functions $f(n)$ such that for every $C>0$ there exists $n_0$ with $0 \leq f(n) < C\cdot g(n)$ for all $n \geq n_0$. Thus $f(n)/g(n) \to 0$ when $g(n)$ is eventually positive. $\Omega(g(n))$ involves the inequality $0 \leq C\cdot g(n) \leq f(n)$, and so denotes the set of functions $f(n)$ that grow at least as fast as $g(n)$. Finally, $\Theta(g(n))$ denotes the set of functions that are both $O(g(n))$ and $\Omega(g(n))$.
 
 
 \section{Problem setting}
@@ -227,15 +230,15 @@ One instance in which the NPG, TRPO, and PPO updates coincide is with softmax po
 \end{equation}
 As mirror ascent, this update is identical to the multiplicative weights or Hedge algorithm. Like \citet{cai2020provably, zhong2023theoretical, liu2023optimistic}, we exploit this equivalence to prove our regret bounds. 
 
-% \vspace{-2ex}
+% 
 
 \section{Optimistic actor-critics -- The easy case}
 \label{sec:douhua-easy}
-We now present an optimistic actor-critic algorithm, \aigen{Algorithm~\ref{alg:DOUHUA}}, with provable guarantees under general function approximation. \aigen{Algorithm~\ref{alg:DOUHUA}} is a natural derivative of the GOLF algorithm of \citet{jin2021bellmaneluder} for actor-critic approaches\footnote{Or a completely off-policy version of \citet{liu2023optimistic}.}, with only two (very natural) changes. The critic targets $Q^{\pi^{(t)}}$ instead of $Q^*$ while performing optimistic planning at every $s,a$ pair, and we maintain a stochastic policy that is updated with Equation \ref{eqn:multiplicative-weights-update}. Learning an optimistic critic off-policy achieves sample efficiency by reusing data while exploring efficiently.\footnote{Similarly to \citet{cai2020provably} in linear mixture MDPs.}
+We now present an optimistic actor-critic algorithm, Algorithm~\ref{alg:DOUHUA}, with provable guarantees under general function approximation. Algorithm~\ref{alg:DOUHUA} is a natural derivative of the GOLF algorithm of \citet{jin2021bellmaneluder} for actor-critic approaches\footnote{Or a completely off-policy version of \citet{liu2023optimistic}.}, with only two (very natural) changes. The critic targets $Q^{\pi^{(t)}}$ instead of $Q^*$ while performing optimistic planning at every $s,a$ pair, and we maintain a stochastic policy that is updated with Equation \ref{eqn:multiplicative-weights-update}. Learning an optimistic critic off-policy achieves sample efficiency by reusing data while exploring efficiently.\footnote{Similarly to \citet{cai2020provably} in linear mixture MDPs.}
 
 
 \begin{algorithm}[t]
-    \caption{\aigen{Double Optimistic Actor-Critic Under Bounded Policy-Cover Growth}}
+    \caption{Double Optimistic Actor-Critic Under Bounded Policy-Cover Growth}
     \begin{algorithmic}[1]
             \STATE {\bfseries Input:} Function class $\gF$.
             \STATE {\bfseries Initialize:} $\gF^{(0)} \leftarrow \gF$, $\gD_h^{(0)}\leftarrow \emptyset$, learning rate $\eta = \Theta(\sqrt{\log|\gA| H^{-2}T^{-1}})$, policy $\pi^{(1)} \; \propto \; 1$, confidence width $\beta=\Theta(\log (HT \mathcal{N}_{\gF, (\gT^{\Pi})^T \gF}(1/T) / \delta))$.
@@ -259,7 +262,7 @@ We now present an optimistic actor-critic algorithm, \aigen{Algorithm~\ref{alg:D
 Algorithm \ref{alg:DOUHUA} maintains confidence sets $\gF^{(t, \pi^{(t)})}$ that contain all $f \in \gF$ where the TD error $\gL_h^{(t,\pi^{(t)})}$ with respect to the Bellman operator $\gT_h^{\pi^{(t)}}$ is a $H^2\beta$-additive approximation of the minimizer $\min_{f_h' \in \gF_h} \gL_h^{(t,\pi^{(t)})}(f_h',f_{h+1})$. Upon the start of each trajectory $t$, Algorithm \ref{alg:DOUHUA} maximizes among all functions in the confidence set to play 
 $f_h^{(t)}(s,a) = \sup_{f_h \in \gF_h^{(t-1,\pi^{(t-1)})}} f_h(s,a)$ for all $h, s,a$. This is exactly in line with GOLF, except that the critic targets $Q^{\pi^{(t)}}$ instead of $Q^*$, and we perform optimistic planning with regard to every state and action like \citet{liu2023optimistic}. We then perform a mirror ascent update $\pi_h^{(t+1)} \propto \pi_h^{(t)}\exp(\eta f_h^{(t)})$ instead of playing the greedy policy $\pi_h^{f^{(t)}}$. This algorithm satisfies the following  regret/sample complexity bound: 
 
-\begin{thm}[Regret Bound for \aigen{Algorithm~\ref{alg:DOUHUA}}]
+\begin{thm}[Regret Bound for Algorithm~\ref{alg:DOUHUA}]
     
 Algorithm \ref{alg:DOUHUA} achieves the following regret with probability at least $1-\delta$:
 \begin{align*}
@@ -272,9 +275,9 @@ where $\beta = \Theta\left(\log \left(HT \mathcal{N}_{\gF, (\gT^{\Pi})^T \gF}(1/
 \end{thm}
 
 \begin{proof}[Proof sketch:]
-%    We provide a proof sketch here, leaving the full proof to Appendix \ref{app:proof-douhua}. 
-We decompose the regret with Lemma \ref{lem:regret-decomp-douhua-ac}:
-% \vspace{-1ex}
+The full proof appears in Appendix~A of \citet{tan2025actor}. 
+We decompose the regret with Lemma~3 of \citet{tan2025actor}:
+% 
     \begin{align}\label{eqn:regret-decom-douhua}
     \operatorname{Reg}(T)
     = & \underbrace{\sum_{t=1}^T \sum_{h=1}^H \mathbb{E}_{\pi^*}\left[\left\langle f_h^{(t)}\left(s_h, \cdot\right), \pi_h^*\left(\cdot \mid s_h\right)-\pi_h^{(t)}\left(\cdot \mid s_h\right)\right\rangle\right]}_{\text{\textcolor{red}{Tracking error of $\pi^{(t)}$ w.r.t. $\pi^*$, bounded by mirror ascent arguments.}}}\nonumber \\ 
@@ -283,19 +286,19 @@ We decompose the regret with Lemma \ref{lem:regret-decomp-douhua-ac}:
 \end{align}
     
 
-We will then bound each term in (\ref{eqn:regret-decom-douhua}) separately. By a mirror ascent argument in Lemma \ref{lem:mirror-descent-douhua}, the first term is bounded as
+We will then bound each term in (\ref{eqn:regret-decom-douhua}) separately. By a mirror ascent argument in Lemma~4 of \citet{tan2025actor}, the first term is bounded as
 \begin{align}\label{eqn:regret-decom-douhua1}
     \sum_{t=1}^{T} \sum_{h=1}^H \mathbb{E}_{\pi^*}\left[\left\langle f_h^{(t)}\left(s_h, \cdot\right), \pi_h^*\left(\cdot \mid s_h\right)-\pi_h^{(t)}\left(\cdot \mid s_h\right)\right\rangle\right] \leq \eta H^3 T/2 + \frac{H \log |\gA|}{\eta},
 \end{align}
-Lemma \ref{lem:ac-loss-bounded-optimism-pi} establishes optimism: $f_h^{(t)} \geq \gT_h^{(t-1)} f_{h+1}^{(t)}$. So we see in Lemma \ref{lem:negative-bellman-decomp-douhua} that the second term is decomposed as
+Lemma~7 of \citet{tan2025actor} establishes optimism: $f_h^{(t)} \geq \gT_h^{(t-1)} f_{h+1}^{(t)}$. So we see in Lemma~5 of \citet{tan2025actor} that the second term is decomposed as
 \begin{align}\label{eqn:regret-decom-douhua2-1}
-    -\sum_{t=1}^T \sum_{h=1}^H \mathbb{E}_{\pi^*}\left[f_h^{(t)}-\mathcal{T}_h^{\pi^{*}} f_{h+1}^{(t)}\right] & \leq  \sum_{t=1}^T \sum_{h=1}^H \mathbb{E}_{\pi^{*}}\left[\left\langle f_{h+1}^{(t)}(s_{h+1},\cdot), \pi_{h+1}^{*} (\cdot | s_{h+1}) -\pi_{h+1}^{(t)}(\cdot | s_{h+1}) \right\rangle\right] + \eta H^3T\\
+    -\sum_{t=1}^T \sum_{h=1}^H \mathbb{E}_{\pi^*}\left[f_h^{(t)}-\mathcal{T}_h^{\pi^{*}} f_{h+1}^{(t)}\right] & \leq  \sum_{t=1}^T \sum_{h=1}^H \mathbb{E}_{\pi^{*}}\left[\left\langle f_{h+1}^{(t)}(s_{h+1},\cdot), \pi_{h+1}^{*} (\cdot | s_{h+1}) -\pi_{h+1}^{(t)}(\cdot | s_{h+1}) \right\rangle\right] \nonumber\\ &\quad+ \eta H^3T\\
     \label{eqn:regret-decom-douhua2}
     & \leq 3\eta H^3T/2 + \frac{H \log |\gA|}{\eta},
 \end{align}
 where the the second inequality holds as the first term of~(\ref{eqn:regret-decom-douhua2-1}) is a copy of the first term in (\ref{eqn:regret-decom-douhua}), thus can be bounded by (\ref{eqn:regret-decom-douhua1}).
 %a nonpositive term $\sum_{t=1}^T \sum_{h=1}^H \mathbb{E}_{\pi^*}\left[\mathcal{T}_h^{\pi^{(t-1)}} f_{h+1}^{(t)} - f_h^{(t)}\right]$, and $\sum_{t=1}^T \sum_{h=1}^H \mathbb{E}_{\pi^*}\left[\mathcal{T}_h^{\pi^{(t)}} f_{h+1}^{(t)} - \mathcal{T}_h^{\pi^{(t-1)}} f_{h+1}^{(t)}\right] \leq \eta H^3 T$.
-For the third term, which is the Bellman error under the $\pi^{(t)}$ occupancy measure, we use Lemma \ref{lem:occ-measure-regret-douhua} to bound it as
+For the third term, which is the Bellman error under the $\pi^{(t)}$ occupancy measure, we use Lemma~6 of \citet{tan2025actor} to bound it as
 \begin{align}\label{eqn:regret-decom-douhua3}
     \sum_{t=1}^T \sum_{h=1}^H\mathbb{E}_{\pi^{(t)}}\left[\left(f_h^{(t)}-\gT^{\pi^{(t)}}_h f_{h+1}^{(t)}\right)\left(s_h, a_h\right)\right]\leq \sqrt{\beta H^4 T \mathsf{SEC}(\gF, \Pi, T)} + \eta H^3 T,
 \end{align}
@@ -306,7 +309,7 @@ where $\beta = \Theta\left(\log\left(HT\mathcal{N}_{\gF, (\gT^{\Pi})^T \gF}(1/T)
 \end{align}
 where the second equality holds when we set $\eta = O(\sqrt{\log|\mathcal{A}|H^{-2}T^{-1}})$.
 \end{proof}
-% \vspace{-1ex}
+% 
 
 \paragraph{A Vacuous Bound.} The form of the above regret bound is appealing at first glance. However, the upper bound on the log-covering number of the policy class increases linearly with the number of significant\footnote{One can use an $\epsilon$-net and collapse nearby critics when $\exp(\eta(f-f')) < \epsilon$, which can reduce the bound significantly.} critic updates by default, as we show below in Lemma \ref{lem:b2-covering-number-policy}.\footnote{It was previously thought in \citet{zhong2023theoretical} that the log-covering number of the policy class increases in the number of actor and critic updates. We sharpen this bound to the number of critic updates in Lemma \ref{lem:b2-covering-number-policy}, which may be of independent interest.} 
 \begin{lem}[Bound on Covering Number of Policy Class, Modified Lemma B.2 from \citet{zhong2023theoretical}]
@@ -316,7 +319,7 @@ where the second equality holds when we set $\eta = O(\sqrt{\log|\mathcal{A}|H^{
     \begin{align}\gN_{\Pi_h^{(T)}}(\rho/2H) \leq \min\left\{\prod_{k=1}^{K}\gN_{\gF_h^{(t_k)}}(\rho^2/16\eta k H^2 T), \;\gN_{\gA}(\rho/2H)\right\}.\end{align}
     \label{lem:b2-covering-number-policy}
 \end{lem}
-The proof is deferred to Appendix \ref{app:ac-covering-number}. Within Algorithm \ref{alg:DOUHUA}, this implies that $\log \gN_{(\gT^\Pi)^{T}\gF}(\rho) = O(\min\{ T , H\gN_{\gA}(\rho)\}\log \gN_{\gF}(\rho))$ in general, making the bound in Theorem~\ref{thm:regret-bound-douhua} vacuous. 
+The proof appears in Appendix~A.5.2 of \citet{tan2025actor}. Within Algorithm \ref{alg:DOUHUA}, this implies that $\log \gN_{(\gT^\Pi)^{T}\gF}(\rho) = O(\min\{ T , H\gN_{\gA}(\rho)\}\log \gN_{\gF}(\rho))$ in general, making the bound in Theorem~\ref{thm:regret-bound-douhua} vacuous. 
 
 \paragraph{A Good Case.} However, within certain circumstances, it is possible to have $\log \gN_{(\gT^\Pi)^{T}\gF}(\rho) = O(\log \gN_{\gF}(\rho))$. This happens, for instance, when there exists a low-dimensional representation of the sum of clipped Q-functions -- such as when the sum of clipped Q-functions is a scaled Q-function:
 \begin{defn}[Closure Under Truncated Sums]
@@ -330,7 +333,7 @@ As such, this is an interesting case where the log-covering number of the policy
     \label{lem:policy-class-growth-sums}
 \end{lem}
 
-\begin{cor}[Regret of \aigen{Algorithm~\ref{alg:DOUHUA}}, The Good Case]
+\begin{cor}[Regret of Algorithm~\ref{alg:DOUHUA}, The Good Case]
     If $\gF$ is closed under truncated sums, then with probability at least $1-\delta$, Algorithm \ref{alg:DOUHUA} achieves a regret of:
 $$\mathrm{Reg}(T)
     = O\left(\sqrt{H^4 T \log|\gA|}  + \sqrt{\beta H^4 T\mathsf{SEC}(\gF, \Pi, T)}\right),$$
@@ -339,7 +342,7 @@ $$N \geq \Omega\left(H^4 \log|\gA|/\epsilon^2 + H^4 \beta \mathsf{SEC}(\gF, \Pi,
 \label{cor:good-case-douhua}
 \end{cor}
 
-We defer the proof of Lemma \ref{lem:policy-class-growth-sums} to Appendix \ref{app:closure-truncated-sums}. Algorithm \ref{alg:DOUHUA} then achieves a regret that aligns with the results of \citet{efroni2020optimisticpolicyoptimizationbandit, cai2020provably} for tabular and linear mixture MDPs, respectively.\footnote{Where both the SEC and Bellman eluder dimension are $SA$ (tabular) and $d$ (linear).}
+The proof of Lemma~\ref{lem:policy-class-growth-sums} appears in Appendix~A.5.3 of \citet{tan2025actor}. Algorithm \ref{alg:DOUHUA} then achieves a regret that aligns with the results of \citet{efroni2020optimisticpolicyoptimizationbandit, cai2020provably} for tabular and linear mixture MDPs, respectively.\footnote{Where both the SEC and Bellman eluder dimension are $SA$ (tabular) and $d$ (linear).}
 However, closure under truncated sums is a strong condition that is not fulfilled by many function classes, although tabular classes fulfill it. It is not fulfilled by linear models due to the clipping operator, requiring \citet{sherman2023rate} and \citet{cassel2024warm} to develop bespoke algorithms to get around this in the setting of linear MDPs.\footnote{The former use reward-agnostic exploration to warm-start the critic to avoid truncation. The latter shrink features to do the same. Both employ rare-switching updates for the bonus function but not the critic, avoiding the moving target issue.} In the case of trees, random forests, boosting, and neural networks, without further assumptions, one needs to increase the size of the function class -- perhaps even on the same order as the increase in Lemma \ref{lem:b2-covering-number-policy}.\footnote{For instance, with neural networks, averaging two neural networks of $12$ layers results in a larger neural network with $24$ layers, and averaging two random forests of $500$ trees results in a random forest of $1000$ trees. However, one can argue that the effective complexity does not increase too much in these cases, and as such we can expect to see sublinear regret with certain nonparametric function classes.}
 
 This prompts us to explore the possibility of algorithmic modifications to Algorithm \ref{alg:DOUHUA} in order to achieve the optimal regret rates in more general settings where the log-covering number of the policy class may increase linearly in the number of critic updates. We do so in the next section.
@@ -355,13 +358,13 @@ Given what we have seen in our analysis of Algorithm \ref{alg:DOUHUA}, can we si
 
 However, this is not the case. Intuitively, if the critic targets a rapidly changing $\pi^{(t)}$, the Bellman error with regard to the policy $\pi^{(t_{\last})}$ at the last update will not be close to the Bellman error with regard to $\pi^{(t)}$. Although the former is what the critic $f^{(t_{\last})}=f^{(t)}$ targets, we evaluate the latter when considering a switch at time $t$. Therefore, the critic updates far more often when we target $Q^{\pi^{(t)}}$ rather than $Q^*$ -- as it tries to hit a moving target. 
 
-Furthermore, this results in insufficient optimism. In Lemma \ref{lem:ac-loss-bounded-optimism-pi}, we can only guarantee optimism with respect to the Bellman operator at the last critic update time $t_{\last}$, $f_h^{(t)} \geq \gT_h^{\pi^{(t_{\last})}}f_{h+1}^{(t)}$. But we require $f_h^{(t)} \geq \gT_h^{\pi^{(t)}}f_{h+1}^{(t)}$. Attempting to work with this form of limited optimism results in the tracking error relative to $\pi^*$ becoming
+Furthermore, this results in insufficient optimism. In Lemma~7 of \citet{tan2025actor}, we can only guarantee optimism with respect to the Bellman operator at the last critic update time $t_{\last}$, $f_h^{(t)} \geq \gT_h^{\pi^{(t_{\last})}}f_{h+1}^{(t)}$. But we require $f_h^{(t)} \geq \gT_h^{\pi^{(t)}}f_{h+1}^{(t)}$. Attempting to work with this form of limited optimism results in the tracking error relative to $\pi^*$ becoming
 $$\sum_{t=1}^T\sum_{h=1}^H \E_{\pi^*}\left[\left\langle f_h^{(t)}(s',\cdot), \pi_h^*(\cdot | s') - \pi_h^{(t_{\last})}(\cdot | s')\right\rangle\right],$$
 incurring linear regret. This is the shaded area in Figure \ref{fig:ac-illustration}.
 
 \begin{figure}[tbp!]
     \centering
-    \includegraphics[width=0.5\linewidth]{figures/ch04/imgs/ac/ac_illustration.png}
+    \includegraphics[width=0.7\linewidth]{figures/ch04/imgs/ac/ac_illustration.png}
     \caption[Tracking error geometry under rare-switching critics]{Illustration of tracking error in policy optimization, with a rare-switching critic $f^{(t)}$ that targets $\pi^*$. The \{blue and pink, pink\} area depicts the tracking error of \{$\pi^*$ \text{to} $\pi^{(t)}$, $\pi^{f^{(t)}}$ \text{to}  $\pi^{(t)}$\}. Both incur $\sqrt{T}$ regret. In contrast, $f^{(t,\pi^{(t)})}$ is a rare-switching critic that targets $\pi^{(t)}$, and so is insufficiently optimistic as $\pi^{(t)}$ changes. The blue, pink, and rust area depicts the tracking error of $\pi^{*}$ \text{to}  $\pi^{(t_{\last})}$ from insufficient optimism, which yields linear regret.}
     \label{fig:ac-illustration}
 \end{figure}
@@ -375,10 +378,10 @@ The total tracking error scales with the number of critic updates -- which is th
 Lastly, we increase the learning rate to reduce the regret incurred by the policy resets. This makes more aggressive policy updates to catch up with the sudden, rare, and large critic updates. 
 
 
-\paragraph{Summary. } Algorithm \ref{alg:NORA} combines \emph{optimism} for strategic exploration and \emph{off-policy learning} for sample efficiency. While rare-switching critic updates are a-priori appealing, they are unstable when the critic targets $\pi^{(t)}$, due to limited optimism and the challenge of tracking a moving policy (as we describe below, and further show in Appendix \ref{app:problem-target-q-pi}). These are resolved by \emph{targeting $\pi^*$} and re-introducing \emph{rare-switching critic updates} respectively. However, this introduces additional error, as the agent has to effectively unlearn the policy after each rare critic update. We therefore introduce \emph{policy resets} to the uniform policy after each critic update -- incurring minimal cost due to their rarity (as there are only $O(dH\log T)$ updates). A \emph{more aggressive learning rate} (by a factor of $\sqrt{dH\log T}$) mitigates some of the additional regret incurred, and can be seen as making more aggressive updates to make up for lost ground from policy resets. See Appendix \ref{app:proof-nora} for more details.
+\paragraph{Summary. } Algorithm \ref{alg:NORA} combines \emph{optimism} for strategic exploration and \emph{off-policy learning} for sample efficiency. While rare-switching critic updates are a-priori appealing, they are unstable when the critic targets $\pi^{(t)}$, due to limited optimism and the challenge of tracking a moving policy (see the analysis in Appendix~F of \citet{tan2025actor}). These are resolved by \emph{targeting $\pi^*$} and re-introducing \emph{rare-switching critic updates} respectively. However, this introduces additional error, as the agent has to effectively unlearn the policy after each rare critic update. We therefore introduce \emph{policy resets} to the uniform policy after each critic update -- incurring minimal cost due to their rarity (as there are only $O(dH\log T)$ updates). A \emph{more aggressive learning rate} (by a factor of $\sqrt{dH\log T}$) mitigates some of the additional regret incurred, and can be seen as making more aggressive updates to make up for lost ground from policy resets. See Appendix \ref{app:proof-nora} for more details.
 
 \begin{algorithm}[t]
-    \caption{\aigen{Rare-Switching Optimistic Actor-Critic with Uniform Actor Resets}}
+    \caption{Rare-Switching Optimistic Actor-Critic with Uniform Actor Resets}
     \begin{algorithmic}[1]
             \STATE {\bfseries Input:} Function class $\gF$.
             \STATE {\bfseries Initialize:} $\gF^{(0)} \leftarrow \gF$, offline dataset $\gD_{\off}$, $\gD_h^{(0)}\leftarrow \emptyset, \forall h \in [H]$, $\eta = \Theta(\sqrt{d\log T \log|\gA| H^{-1}T^{-1}})$, $\pi^{(1)} \; \propto \; 1$, confidence width $\beta=\Theta(\log (HT^2 \mathcal{N}_{\gF, \gT \gF}(1/T) / \delta))$.
@@ -422,7 +425,7 @@ To control the switching cost with the framework of \citet{xiong2023generalframe
 
 This can be weakened to the more general $\ell_2$ eluder condition of \cite{xiong2023generalframeworksequentialdecisionmaking} with nothing more than a change in notation. However, we present our results in the Bellman eluder dimension framework for familiarity and ease of presentation. We now show the following for Algorithm \ref{alg:NORA}:
 
-\begin{thm}[Regret Bound for \aigen{Algorithm~\ref{alg:NORA}}]
+\begin{thm}[Regret Bound for Algorithm~\ref{alg:NORA}]
 \label{thm:nora-regret_bound}
 Algorithm \ref{alg:NORA} achieves the following regret with probability at least $1-\delta$:
 \begin{align}
@@ -576,7 +579,7 @@ In this section, we demonstrate that the benefits of having access to both offli
 
 \section{Computational efficiency through optimism-free hybrid RL}
 
-The benefits of hybrid RL extend beyond sample efficiency gains. \citet{song2023hybrid, amortila2024harnessing, zhou2023offline} show that it is possible for a hybrid RL algorithm to bypass the need for optimism altogether, as long as the offline dataset achieves sufficient coverage. In this spirit, we provide \aigen{two non-optimistic hybrid actor-critic variants} in Algorithms \ref{alg:NOAH-pi} and \ref{alg:NOAH-star} that achieve $\sqrt{T}$ regret without using optimism. Algorithm \ref{alg:NOAH-pi} targets $\pi^{(t)}$, and follows the very natural procedure of performing a critic update via Fitted Q-Evaluation (FQE) \citep{munos2008finite} and an actor update in every episode. It therefore requires closure of the critic function class under truncated sums as in Definition \ref{defn:closure-truncated-sums} to control the growth of the policy class as in Lemma \ref{lem:policy-class-growth-sums}. Algorithm \ref{alg:NOAH-star}, like \aigen{Algorithm~\ref{alg:NORA}}, circumvents this by targeting $\pi^*$ and performing a rare-switching critic update. Both algorithms are fully off-policy, utilizing offline data and all collected online data without throwing any away. 
+The benefits of hybrid RL extend beyond sample efficiency gains. \citet{song2023hybrid, amortila2024harnessing, zhou2023offline} show that it is possible for a hybrid RL algorithm to bypass the need for optimism altogether, as long as the offline dataset achieves sufficient coverage. In this spirit, we provide two non-optimistic hybrid actor-critic variants in Algorithms \ref{alg:NOAH-pi} and \ref{alg:NOAH-star} that achieve $\sqrt{T}$ regret without using optimism. Algorithm \ref{alg:NOAH-pi} targets $\pi^{(t)}$, and follows the very natural procedure of performing a critic update via Fitted Q-Evaluation (FQE) \citep{munos2008finite} and an actor update in every episode. It therefore requires closure of the critic function class under truncated sums as in Definition \ref{defn:closure-truncated-sums} to control the growth of the policy class as in Lemma \ref{lem:policy-class-growth-sums}. Algorithm \ref{alg:NOAH-star}, like Algorithm~\ref{alg:NORA}, circumvents this by targeting $\pi^*$ and performing a rare-switching critic update. Both algorithms are fully off-policy, utilizing offline data and all collected online data without throwing any away. 
 
 We use the following form of the single-policy concentrability coefficient, tweaked from that of \citet{zhan2022offline}, that has some resemblance to the transfer coefficient of \cite{song2023hybrid}:
 \begin{defn}[Single-Policy Concentrability Coefficient]
@@ -585,12 +588,12 @@ We use the following form of the single-policy concentrability coefficient, twea
 \end{defn}
 Notably, this is similar to the squared Bellman error variant of the single policy concentrability coefficient in the literature, with the exception that the square in the numerator is outside the expectation, and we have an additional supremum over policies that the Bellman operator is taken with respect to in the first definition. 
 
-With the definition of single-policy concentrability coefficient, we provide a guarantee for this procedure below, but defer the proof to Appendices \ref{app:noah-pi-proofs} and \ref{app:noah-star-proofs}. At a high level, the proofs proceed in a similar way to Theorems \ref{thm:regret-bound-douhua} and \ref{thm:nora-regret_bound}, with the exception that the negative Bellman error under $\pi^*$ is bounded using the critic's Bellman error under the offline data. 
+With the definition of single-policy concentrability coefficient, we provide a guarantee for this procedure below, with proofs in Appendices~D.1 and~D.2 of \citet{tan2025actor}. At a high level, the proofs proceed in a similar way to Theorems \ref{thm:regret-bound-douhua} and \ref{thm:nora-regret_bound}, with the exception that the negative Bellman error under $\pi^*$ is bounded using the critic's Bellman error under the offline data. 
 
 
 
 \begin{algorithm}[t]
-    \caption{\aigen{Non-Optimistic Hybrid Actor-Critic Targeting $\pi^{(t)}$}}
+    \caption{Non-Optimistic Hybrid Actor-Critic Targeting $\pi^{(t)}$}
     \begin{algorithmic}[1]
             \STATE {\bfseries Input:} Function class $\gF$.
             \STATE {\bfseries Initialize:} $\gF^{(0)} \leftarrow \gF$, $\gD_h^{(0)}\leftarrow \emptyset, \forall h \in [H]$, $\eta = \Theta(\sqrt{\log|\gA| H^{-2}T^{-1}})$, $\pi^{(1)} \; \propto \; 1$, confidence width $\beta=\Theta(\log (HT^2 \mathcal{N}_{\gF, \gT \gF}(1/T) / \delta))$.
@@ -612,7 +615,7 @@ With the definition of single-policy concentrability coefficient, we provide a g
 
 
 \begin{algorithm}[t]
-    \caption{\aigen{Non-Optimistic Hybrid Actor-Critic Targeting $\pi^*$}}
+    \caption{Non-Optimistic Hybrid Actor-Critic Targeting $\pi^*$}
     \begin{algorithmic}[1]
             \STATE {\bfseries Input:} Function class $\gF$.
             \STATE {\bfseries Initialize:} $\gF^{(0)} \leftarrow \gF$, $\gD_h^{(0)}\leftarrow \emptyset, \forall h \in [H]$, $\eta = \Theta(\sqrt{d\log T \log|\gA| H^{-1}T^{-1}})$, $\pi^{(1)} \; \propto \; 1$, confidence width $\beta=\Theta(\log (HT^2 \mathcal{N}_{\gF, \gT \gF}(1/T) / \delta))$.
@@ -644,7 +647,7 @@ With the definition of single-policy concentrability coefficient, we provide a g
         \mathrm{Reg}^\pi(T)
         = O\left(\sqrt{H^4 T \log|\gA|} + \sqrt{\beta^\pi H^4 c_{\off}^*(\gF,\Pi)T^2/N_{\off}} + \sqrt{\beta^\pi H^4 T\mathsf{SEC}(\gF, \Pi, T)}\right).
     %    \mathrm{Reg}^*(T)
-    %    &= O\left(\sqrt{d H^5 T \log T \log|\gA|} + dH^3 \log T + \sqrt{\beta^* H^4 c_{\off}^*(\gF)T^2/N_{\off}} + \sqrt{\beta^* H^4 T  \mathsf{SEC}(\gF, \Pi, T)}\right),
+    %    &&= O\Biggl(\sqrt{d H^5 T \log T \log|\gA|} + dH^3 \log T \nonumber\\ &\qquad{}+ \sqrt{\beta^* H^4 c_{\off}^*(\gF)T^2/N_{\off}} + \sqrt{\beta^* H^4 T  \mathsf{SEC}(\gF, \Pi, T)}\Biggr),
     \end{align}
     where  $\beta^\pi = \Theta\left(\log \left(HT \mathcal{N}_{\gF, (\gT^{\Pi})^T \gF}(1/T) / \delta\right)\right)$.
     \label{thm:hybrid-noah-pi}
@@ -656,7 +659,7 @@ With the definition of single-policy concentrability coefficient, we provide a g
      %   \mathrm{Reg}^\pi(T)
      %   &= O\left(\sqrt{H^4 T \log|\gA|} + \sqrt{\beta^\pi H^4 c_{\off}^*(\gF,\Pi)T^2/N_{\off}} + \sqrt{\beta^\pi H^4 T\mathsf{SEC}(\gF, \Pi, T)}\right),\\
         \mathrm{Reg}^*(T)
-        = O\left(\sqrt{d H^5 T \log T \log|\gA|} + dH^3 \log T + \sqrt{\beta^* H^4 c_{\off}^*(\gF)T^2/N_{\off}} + \sqrt{\beta^* H^4 T  \mathsf{SEC}(\gF, \Pi, T)}\right),
+        &= O\Biggl(\sqrt{d H^5 T \log T \log|\gA|} + dH^3 \log T \nonumber\\ &\qquad{}+ \sqrt{\beta^* H^4 c_{\off}^*(\gF)T^2/N_{\off}} + \sqrt{\beta^* H^4 T  \mathsf{SEC}(\gF, \Pi, T)}\Biggr),
     \end{align}
     where  $\beta^* = \Theta(\log \left(HT^2 \mathcal{N}_{\gF,\gT \gF}(1/T) / \delta\right) )$.
     \label{thm:hybrid-noah-star}
@@ -672,7 +675,7 @@ Still, our result shows that the provable efficiency achieved without optimism b
 We now extend Algorithm \ref{alg:NORA} to leverage both offline and online data, which aligns with the framework of \citet{tan2024natural}. The extension, found in Algorithm \ref{alg:NORA-long}, appends $N_{\off}$ offline samples to the online data at rounds $t=1,...,T$ and minimizes the TD error over the combined dataset when constructing the confidence sets. 
 
 \begin{algorithm}[h]
-    \caption{\aigen{Rare-Switching Optimistic Actor-Critic for Hybrid RL}}
+    \caption{Rare-Switching Optimistic Actor-Critic for Hybrid RL}
     \begin{algorithmic}[1]
             \STATE {\bfseries Input:} Offline dataset $\gD_{\off}$ which can be the empty set, samples sizes $T$, $N_{\off}$, function class $\gF$ and confidence width $\beta > 0$ 
             \STATE {\bfseries Initialize:} $\gF^{(0)} \leftarrow \gF$, $\gD_h^{(0)}\leftarrow \emptyset, \forall h \in [H]$, $\eta = \Theta(\sqrt{d\log T\log|\gA| H^{-1}T^{-1}})$, $\pi^{(1)} \; \propto \; 1$.
@@ -682,7 +685,7 @@ We now extend Algorithm \ref{alg:NORA} to leverage both offline and online data,
                 \STATE Update dataset $\mathcal{D}_h^{(t)} \leftarrow \mathcal{D}_h^{(t-1)} \cup\{(s_h^{(t)}, a_h^{(t)}, r_h^{(t)}, s_{h+1}^{(t)})\}, \forall h \in[H]$. 
             \IF{there exists some $h$ such that $\mathcal{L}_h^{(t)}(f_h^{(t)}, f_{h+1}^{(t)})-\min _{f_h^{\prime} \in \mathcal{F}_h} \mathcal{L}_h^{(t)}(f_h^{\prime}, f_{h+1}^{(t)}) \geq 5H^2\beta$} %$m^{(t-1)} \leq \widehat{c}_{\on}^{(t)} - 1$
             \STATE Compute confidence set $\gF^{(t)}$:
-            \vspace{-3mm}
+            
             $$
                 \mathcal{F}^{(t)} \leftarrow\left\{f \in \mathcal{F}: \mathcal{L}_h^{(t)}\left(f_h, f_{h+1}\right)-\min _{f_h^{\prime} \in \mathcal{F}_h} \mathcal{L}_h^{(t)}\left(f_h^{\prime}, f_{h+1}\right) \leq H^2\beta \quad \forall h \in[H]\right\},
             $$
@@ -715,19 +718,19 @@ Before we proceed, it is useful to introduce the partial all-policy concentrabil
 This yields the following guarantee:
 
 
-\begin{thm}[Hybrid RL Regret Bound for \aigen{Algorithm~\ref{alg:NORA}}]
+\begin{thm}[Hybrid RL Regret Bound for Algorithm~\ref{alg:NORA}]
 \label{thm:hybrid-nora-regret_bound}
 Let $c_{\off}(\gF\mathbbm{1}_{\gX_{\off}})$ be the partial all-policy concentrability coefficient defined in Definition \ref{defn:partial-all-policy-concentrability} and let $\gX_{\off}, \gX_{\on}$ be an arbitrary partition over $\gX = \gS \times \gA \times [H]$. 
 Algorithm \ref{alg:NORA-long} satisfies with probability at least $1-\delta$:
 \begin{align}
     &\mathrm{Reg}(T)
-    = \gO\left(\inf_{\gX_{\on}, \gX_{\off}} \left(\sqrt{\beta H^4c_{\off}(\gF\mathbbm{1}_{\gX_{\off}})T^2/N_{\off}} + \sqrt{\beta H^4 T \mathsf{SEC}(\gF \mathbbm{1}_{\gX_{\on}}, \Pi, T)} + \sqrt{dH^5T \log|\gA|}\right)\right),
+    = \gO\Bigl(\inf_{\gX_{\on}, \gX_{\off}} \Bigl(\sqrt{\beta H^4c_{\off}(\gF\mathbbm{1}_{\gX_{\off}})T^2/N_{\off}} \nonumber\\ &\qquad{}+ \sqrt{\beta H^4 T \mathsf{SEC}(\gF \mathbbm{1}_{\gX_{\on}}, \Pi, T)} + \sqrt{dH^5T \log|\gA|}\Bigr)\Bigr),
 \end{align}
 where 
 $\beta = C\log \left(HN \mathcal{N}_{\mathcal{\gF, \gT\gF}}(1/N) / \delta\right)$ for some constant $C$, $N = N_{\off} + T$, $\mathbbm{1}_{\gX_{\off}}, \mathbbm{1}_{\gX_{\on}}$ are indicator variables for whether $s,a\in\gX_{\off}$ or $\gX_{\on}$, and $c_{\off}(\gF\mathbbm{1}_{\gX_{\off}})$ is the partial all-policy concentrability coefficient \citep{tan2024natural}.
 \end{thm}
 
-We defer further details to Appendix \ref{app:hybrid-rl-nora}. On the high level, the critic error is split into an offline and an online term. One uses the coverage of the offline data to bound the former and online exploration for the latter. Algorithm \ref{alg:NORA-long} is completely unaware of the partition, but the regret bound optimizes over all partitions of the state-action space. Should the offline data be plentiful and of good coverage, the regret approximately becomes $\sqrt{\beta H^4 T \mathsf{SEC}(\gF \mathbbm{1}_{\gX_{\on}}, \Pi, T)} + \sqrt{dH^5T \log|\gA|}$ for some small $\gX_{\on}$, yielding improvements over Theorem \ref{thm:nora-regret_bound}.
+The full proof appears in Appendix~D.3 of \citet{tan2025actor}. On the high level, the critic error is split into an offline and an online term. One uses the coverage of the offline data to bound the former and online exploration for the latter. Algorithm \ref{alg:NORA-long} is completely unaware of the partition, but the regret bound optimizes over all partitions of the state-action space. Should the offline data be plentiful and of good coverage, the regret approximately becomes $\sqrt{\beta H^4 T \mathsf{SEC}(\gF \mathbbm{1}_{\gX_{\on}}, \Pi, T)} + \sqrt{dH^5T \log|\gA|}$ for some small $\gX_{\on}$, yielding improvements over Theorem \ref{thm:nora-regret_bound}.
 This shows that actor-critic methods can benefit from hybrid data, achieving the provable gains in sample efficiency compared to offline-only and online-only learning observed
 by \citet{li2023reward, tan2024hybrid}.
 
@@ -739,7 +742,7 @@ This guarantee in Theorem \ref{thm:hybrid-nora-regret_bound} for Algorithm \ref{
 
 
 % \begin{algorithm}[H]
-%     \caption{\aigen{Variance-Weighted Linear Hybrid Actor-Critic}}
+%     \caption{Variance-Weighted Linear Hybrid Actor-Critic}
 %     \begin{algorithmic}[1]
 %         \STATE {\bfseries Input:} Offline dataset $\gD_{\off}$, samples sizes $T$, $N_{\off}$, feature maps $\phi_h(s,a)$. Regularization parameter $\lambda>0$, confidence radii $\beta, \bar\beta, \tilde\beta$, $t_{\text{last}}=0$.
 %         \STATE {\bfseries Initialize:} For $h \in[H]$, estimate $\widehat{\mathbf{w}}_{1, h}, \widecheck{\mathbf{w}}_{1, h}, Q_{1,h}, \widecheck{Q}_{1,h}, \sigma_{1,h}, \bar{\sigma}_{1,h}$ from $\gD_{\off}$, and assign $\boldsymbol{\Sigma}_{0, h}=\boldsymbol{\Sigma}_{1, h}=\boldsymbol{\Sigma}_{\off} + \lambda\mathbf{I} = \sum_{n=1}^{N_{\off}}\bar{\sigma}_{n,h}^{-2}\boldsymbol{\phi}_{n,h}\boldsymbol{\phi}_{n,h}^{\top}+\lambda\mathbf{I}$.
@@ -769,7 +772,7 @@ This guarantee in Theorem \ref{thm:hybrid-nora-regret_bound} for Algorithm \ref{
 
 
 % \begin{algorithm}[H]
-%     \caption{\aigen{Rare-Switching Optimistic Proximal Policy Optimization for Linear MDPs}}
+%     \caption{Rare-Switching Optimistic Proximal Policy Optimization for Linear MDPs}
 %     \begin{algorithmic}[1]
 %         \STATE {\bfseries Input:} Offline dataset $\gD_{\off}$, sample sizes $T$, $N_{\off}$, feature maps $\boldsymbol{\phi}_h(s,a)$. Regularization parameter $\lambda>0$, confidence radius $\beta$, $t_{\text{last}}=0$.
 %         \STATE {\bfseries Initialize:} For $h \in[H]$, estimate $\widehat{\mathbf{w}}_{1, h}, Q_{1,h}$ from $\gD_{\off}$, and assign $\boldsymbol{\Lambda}_{0, h}=\boldsymbol{\Lambda}_{1, h}=\boldsymbol{\Lambda}_{\off} + \lambda\mathbf{I} = \sum_{n=1}^{N_{\off}}\boldsymbol{\phi}_{n,h}\boldsymbol{\phi}_{n,h}^{\top}+\lambda\mathbf{I}$.
@@ -818,7 +821,7 @@ This guarantee in Theorem \ref{thm:hybrid-nora-regret_bound} for Algorithm \ref{
 
 
 % \begin{algorithm}[H]
-%     \caption{\aigen{Hybrid Natural Policy Gradient with Neural Tangent Kernel Critic}}
+%     \caption{Hybrid Natural Policy Gradient with Neural Tangent Kernel Critic}
 %     \begin{algorithmic}[1]
 %         \STATE {\bfseries Input:} Offline dataset $\gD_{\off}$, sample sizes $T$, $N_{\off}$, feature maps $\phi_h(s,a) = \nabla_\theta \log \pi_{\theta_h^{(t)}}(a|s)$. Regularization parameter $\lambda>0$, confidence radius $\beta$, $t_{\text{last}}=0$.
 %         \STATE {\bfseries Initialize:} For $h \in[H]$, estimate $\widehat{\mathbf{w}}_{1, h}, Q_{1,h}$ from $\gD_{\off}$, and assign $\boldsymbol{\Lambda}_{0, h}=\boldsymbol{\Lambda}_{1, h}=\boldsymbol{\Lambda}_{\off} + \lambda\mathbf{I} = \sum_{n=1}^{N_{\off}}\boldsymbol{\phi}_{n,h}\boldsymbol{\phi}_{n,h}^{\top}+\lambda\mathbf{I}$.
@@ -865,23 +868,23 @@ This guarantee in Theorem \ref{thm:hybrid-nora-regret_bound} for Algorithm \ref{
 
 % \kevin{Experiments: 1. Fork Cal-QL repo, show that additional policy optimization achieves similar regret. Do so via MWU update on discrete action space. 2. Implement optimism, and show that rare-switching, $\pi^*$-targeting actor-critics are efficient. Compare with optimistic, off-policy, $\pi^{(t)}$-targeting actor-critics and other benchmarks. 3. Do everything in linear MDPs with LSVI-UCB++.}
 
-We provide two numerical experiments to empirically verify our findings. Details on reproducing our findings are deferred to Appendix \ref{app:experiment_details}.
+We provide two numerical experiments to empirically verify our findings. Details on reproducing our findings appear in Appendix~H of \citet{tan2025actor}.
 
 \paragraph{Optimism in linear MDPs.} The first experiment examines Algorithms \ref{alg:DOUHUA} and \ref{alg:NORA} in a linear MDP setting, in order to validate if they indeed achieve $\sqrt{T}$ regret in practice. Accordingly, we implement optimism with LSVI-UCB bonuses \citep{jin2020provably} instead of global optimism as in GOLF.
 
 We compare our algorithms to a rare-switching\footnote{Implemented with the doubling determinant method used in \cite{he2023nearly}. This incurs at most a $dH\log T$ switching cost.} version of LSVI-UCB on a linear MDP tetris task \citep{tan2024hybrid, tan2024natural}. The condition required for Algorithm \ref{alg:DOUHUA} to work holds here, as we do not clip the Q-function estimates. 
 Figure~\ref{fig:median-reward} shows that Algorithm \ref{alg:DOUHUA} (surprisingly) performs better than LSVI-UCB, and Figure~\ref{fig:cumulative-regret} empirically illustrates that Algorithm \ref{alg:NORA} also achieves $\sqrt{T}$ regret even though it performs slightly worse than LSVI-UCB.
 
-\begin{figure}[h]
+\begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.8\linewidth]{figures/ch04/imgs/ac/reward.jpg}
+    \includegraphics[width=\linewidth]{figures/ch04/imgs/ac/reward.jpg}
     \caption[Per-episode reward of optimistic actor-critic methods on linear MDP Tetris]{Per-episode reward of Algorithms~\ref{alg:DOUHUA} and~\ref{alg:NORA} (labeled \texttt{Alg.\ 1} and \texttt{Alg.\ 2} in the legend), compared to a rare-switching version of LSVI-UCB \citep{jin2020provably} on a linear MDP Tetris task. Here, the condition required for Algorithm~\ref{alg:DOUHUA} holds, as we do not clip the $Q$-function estimates. Algorithm~\ref{alg:DOUHUA} outperforms LSVI-UCB, and Algorithm~\ref{alg:NORA} catches up after some time. Results are averaged over 30 trials.}
     \label{fig:median-reward}
 \end{figure}
 
-\begin{figure}[h]
+\begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.8\linewidth]{figures/ch04/imgs/ac/regret.jpg}
+    \includegraphics[width=\linewidth]{figures/ch04/imgs/ac/regret.jpg}
     \caption[Cumulative regret of optimistic actor-critic methods on linear MDP Tetris]{Cumulative regret of Algorithms~\ref{alg:DOUHUA} and~\ref{alg:NORA} (labeled \texttt{Alg.\ 1} and \texttt{Alg.\ 2} in the legend) versus LSVI-UCB \citep{jin2020provably} on Tetris. This setting favors Algorithm~\ref{alg:DOUHUA}, which outperforms LSVI-UCB, while Algorithm~\ref{alg:NORA} also achieves $\sqrt{T}$ regret. Results are averaged over 30 trials.}
     \label{fig:cumulative-regret}
 \end{figure}
@@ -894,14 +897,14 @@ Algorithm~2H outperforms Cal-QL, which in turn slightly outperforms Algorithm~1H
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.8\linewidth]{figures/ch04/imgs/ac/hybrid.jpg}
+    \includegraphics[width=0.68\linewidth,trim={0bp 0bp 594bp 0bp},clip]{figures/ch04/imgs/ac/hybrid.jpg}\par\medskip\includegraphics[width=0.68\linewidth,trim={597bp 0bp 0bp 0bp},clip]{figures/ch04/imgs/ac/hybrid.jpg}
     \caption[Deep hybrid RL return on AntMaze comparing non-optimistic actor-critics and Cal-QL]{Hybrid RL experiment on the \texttt{antmaze-medium-diverse-v2} task comparing Algorithms~1H and~2H (deep RL adaptations of Algorithms~\ref{alg:NOAH-pi} and~\ref{alg:NOAH-star}) against Cal-QL \citep{nakamoto2023calql} with offline pretraining. Algorithm~2H uses approximate optimism via action sampling and outperforms both Cal-QL and Algorithm~1H without pessimism. Evaluation plots show offline pretraining in the first 1000 steps, with exponential smoothing.}
     \label{fig:average-return}
 \end{figure}
 
 \section{Conclusions and future work}
 
-To conclude, we resolve an open problem in the online RL literature by designing an actor-critic method, \aigen{Algorithm~\ref{alg:NORA}}, with general function approximation that achieves $1/\epsilon^2$ (and matching $\sqrt{T}$ regret) without making any reachability or coverage assumptions. This was achieved through several key ingredients in the algorithm design. By (1) performing optimistic exploration, (2) learning a critic off-policy without throwing away any data, (3) having the critic target $Q^*$ instead of $Q^{\pi^{(t)}}$ to ensure sufficient optimism and enable rare-switching critic updates, and (4) performing policy resets to control the deviation of the current policy from the greedy policy, we achieve the desired result in Theorem \ref{thm:nora-regret_bound}.
+To conclude, we resolve an open problem in the online RL literature by designing an actor-critic method, Algorithm~\ref{alg:NORA}, with general function approximation that achieves $1/\epsilon^2$ (and matching $\sqrt{T}$ regret) without making any reachability or coverage assumptions. This was achieved through several key ingredients in the algorithm design. By (1) performing optimistic exploration, (2) learning a critic off-policy without throwing away any data, (3) having the critic target $Q^*$ instead of $Q^{\pi^{(t)}}$ to ensure sufficient optimism and enable rare-switching critic updates, and (4) performing policy resets to control the deviation of the current policy from the greedy policy, we achieve the desired result in Theorem \ref{thm:nora-regret_bound}.
 
 We resolve another open problem in the hybrid RL literature by providing a non-optimistic provably efficient actor-critic
 algorithm that only additionally requires $N_{\off} \geq c_{\off}^*(\gF,\Pi)dH^4/\epsilon^2$ offline samples in exchange for omitting optimism. This, along with the result in Theorem \ref{thm:hybrid-nora-regret_bound}, shows that hybrid RL therefore allows for sample efficiency gains with optimistic algorithms and computational efficiency gains with non-optimistic algorithms. 

@@ -1,9 +1,10 @@
 \chapter{LEARNING CONTINUOUS-ACTION DIFFUSION POLICIES}
 \label{ch:diffusion-policies}
 
-\aigen{\emph{This chapter is based on joint work with Zhihan Huang and Yuting Wei \citep{tan2026learning}: Kevin Tan, Zhihan Huang, and Yuting Wei, ``Learning Diffusion Policies with Sublinear Regret,'' working paper, 2026. The dissertation author carried out the problem formulation, algorithm design, experiments, and writing, with the theoretical analysis and proofs developed jointly with Zhihan Huang.}}
+\noindent This chapter is adapted from the following paper:
+\par\noindent \bibentry{tan2026learning}.
+\par\noindent The dissertation author carried out the problem formulation, algorithm design, experiments, and writing, with the theoretical analysis and proofs developed jointly with Zhihan Huang.
 
-\todoresolve{CHAPTER 4 IS BASED ON YOUR WORKING PAPER WITH ZHIHAN HUANG AND YUTING WEI (LEARNING DIFFUSION POLICIES WITH SUBLINEAR REGRET).}
 
 \section{Introduction}
 
@@ -30,7 +31,7 @@ We also give a gradient-domination lemma under coverage, compatible advantage ap
 target is deterministic. We handle this with a Wasserstein smoothing argument and track the initialization, sampling, and
 score-matching errors over $K$ denoising steps.
 
-The expressivity of the actor matters even before optimization: fitting a single Gaussian to two separated rewarding modes can put most of its mass between them. We also exhibit a family with exponentially many combinations of modes that a diffusion actor represents with $O(d)$ denoising units, while a flat Gaussian mixture needs exponentially many components. When the mode probabilities are unknown, the structured actor can be learned from polynomially many demonstrations (Appendix~\ref{app:representation}).
+The expressivity of the actor matters even before optimization: fitting a single Gaussian to two separated rewarding modes can put most of its mass between them. We also exhibit a family with exponentially many combinations of modes that a diffusion actor represents with $O(d)$ denoising units, while a flat Gaussian mixture needs exponentially many components. When the mode probabilities are unknown, the structured actor can be learned from polynomially many demonstrations (see the expressivity examples in \citet{tan2026learning}).
 We summarize the resulting guarantees as follows.
 
 
@@ -180,10 +181,10 @@ $\pi_\theta(a\mid s)$ and its score are not generally available.
 % We write $\Psi_{k_2:k_1}(Y_{k_2}) = \Psi_{k_1+1} \circ ... \circ \Psi_{k_2}(Y_{k_2})$ for the composition of DDIM updates from times $k_1 \leq k_2$, and $\Psi^{(t)}, \Phi^{(t)}$ as shorthand for $\Psi^{\theta^{(t)}}, \Phi^{\theta^{(t)}}$ and omit the dependence on $s$. Here $\eta_k^{\mathsf{ddim}}$, $\eta_k^{\mathsf{ddpm}}$ and $\sigma_k^{\mathsf{ddpm}}$ are design parameters that admit multiple alternatives, which are asymptotically equivalent with slightly different finite iteration performance. In this manuscript, we adopt the parameter choice in \citet{liang2025low}.
 
 
-\paragraph{Expressivity.} A policy may need to retain several good actions at a state, for example when cloning demonstrations with distinct modes. Fitting one Gaussian can place mass between these actions, where reward is low. In Appendix~\ref{app:representation}, we give a two-mode example in which the population maximum-likelihood Gaussian loses almost all reward. Directly optimizing reward can instead choose one good mode, so the example concerns the distribution-matching objective used in cloning.
+\paragraph{Expressivity.} A policy may need to retain several good actions at a state, for example when cloning demonstrations with distinct modes. Fitting one Gaussian can place mass between these actions, where reward is low. In \citet{tan2026learning}, we give a two-mode example in which the population maximum-likelihood Gaussian loses almost all reward. Directly optimizing reward can instead choose one good mode, so the example concerns the distribution-matching objective used in cloning.
 
 \begin{exmp}[Representing and learning combinations of modes]
-A more pronounced difference appears when each of $d$ action coordinates has two independently chosen modes. There are $2^d$ joint combinations, but a denoiser can generate them coordinate by coordinate. Proposition~\ref{prop:flat-gmm-separation} realizes a fixed-accuracy approximation with $O(d)$ tanh units, whereas any flat Gaussian mixture attaining total variation error $0.01$ needs at least $0.79\cdot2^d$ components. If the coordinate probabilities are unknown and lie in $[1/4,3/4]$, Proposition~\ref{prop:learned-product-mixture} learns an $O(d)$-unit actor from $O(d\log(d/\delta)/\varepsilon^2)$ independent demonstrations with total variation error at most $\varepsilon$, with probability at least $1-\delta$. A flat mixture still needs exponentially many components at fixed accuracy. Thus the product structure permits learning a compact actor from polynomially many demonstrations. The comparison uses the same demonstrations and distribution-matching objective for both families.
+A more pronounced difference appears when each of $d$ action coordinates has two independently chosen modes. There are $2^d$ joint combinations, but a denoiser can generate them coordinate by coordinate. The flat Gaussian mixture separation result in \citet{tan2026learning} realizes a fixed-accuracy approximation with $O(d)$ tanh units, whereas any flat Gaussian mixture attaining total variation error $0.01$ needs at least $0.79\cdot2^d$ components. If the coordinate probabilities are unknown and lie in $[1/4,3/4]$, the learned product-mixture result in \citet{tan2026learning} learns an $O(d)$-unit actor from $O(d\log(d/\delta)/\varepsilon^2)$ independent demonstrations with total variation error at most $\varepsilon$, with probability at least $1-\delta$. A flat mixture still needs exponentially many components at fixed accuracy. Thus the product structure permits learning a compact actor from polynomially many demonstrations. The comparison uses the same demonstrations and distribution-matching objective for both families.
 \end{exmp}
 
 \section{Diffusion Policies with Policy Optimization}
@@ -212,7 +213,7 @@ Policies are fixed within each batch. We have one of the following forms of acce
 \end{aspt}
 Otherwise, we would have to consider strategic exploration, for which incorporating policy optimization is currently a nascent area of research.\footnote{Most papers that consider strategic exploration in policy optimization employ the softmax mirror descent update \citep{zhong2023theoretical, liu2023optimistic, tan2025actor, sherman2023rate, cassel2024warm}. While \cite{lin2026parametric} considers parameterized updates, they essentially clone the softmax update using a KL projection.} We will address strategic exploration in the following section on behavior cloning.
 
-Mixing replaces resets by a burn-in period followed by complete return samples. Hybrid NPG combines online samples with logged trajectories. It does not restart the environment at recorded states. Its importance-weighted labels require absolute continuity and finite score-weighted return moments, stated in Appendix~\ref{app:hybrid-reset-dist}. Reserved independent trajectory blocks make these labels valid for adaptively chosen policies. The online part may also use the continuing sampler under the mixing condition in (b).
+Mixing replaces resets by a burn-in period followed by complete return samples. Hybrid NPG combines online samples with logged trajectories. It does not restart the environment at recorded states. Its importance-weighted labels require absolute continuity and finite score-weighted return moments, stated in the importance-weighted hybrid NPG analysis in \citet{tan2026learning}. Reserved independent trajectory blocks make these labels valid for adaptively chosen policies. The online part may also use the continuing sampler under the mixing condition in (b).
 
 Write $q_\theta$ for the state--action law used to fit an update. It is $d_\nu^{\pi_\theta}$ under resets, $m_\theta\pi_\theta$ under mixing, and $(d_\rho^{\pi_\theta}+\mu)/2$ for hybrid NPG, replacing the online component by $m_\theta\pi_\theta$ for a continuing hybrid trajectory. For vanilla PG the first two laws both have the form $d_\nu^{\pi_\theta}$, with $\nu=m$ in the mixing case. For any state--action law, a subscript $S$ denotes its state marginal. Let $\bphi^\theta(s,a)=\nabla_\theta\log\pi_\theta(a\mid s)$ and $\bLambda^\theta=\E_{q_\theta}[\bphi^\theta\bphi^{\theta\top}]$ be the policy-score feature and its covariance. The next condition requires coverage only in directions these features can identify.
 
@@ -236,7 +237,7 @@ The density ratio is analogous to single-policy concentrability \citep{xie2022po
 
 
 \paragraph{Policy scores.}
-The gradient in Equation~(\ref{eq:policy-gradient-thm}) uses the parameter score $\nabla_\theta\log\pi_\theta(a\mid s)$. The denoising field $\epsilon_\theta$ is a different object: even if it initially represents a spatial log-density gradient, a reward update need not preserve that property. Appendix~\ref{app:nonconservative-score} gives a one-step example in which a reward-improving update breaks this property while leaving the sampling map invertible and the policy differentiable.
+The gradient in Equation~(\ref{eq:policy-gradient-thm}) uses the parameter score $\nabla_\theta\log\pi_\theta(a\mid s)$. The denoising field $\epsilon_\theta$ is a different object: even if it initially represents a spatial log-density gradient, a reward update need not preserve that property. \citet{tan2026learning} give a one-step nonconservative-score example in which a reward-improving update breaks this property while leaving the sampling map invertible and the policy differentiable.
 
 
 
@@ -275,7 +276,7 @@ The same environment advantage weights every denoising step in Equation~(\ref{eq
 
 
 \paragraph{Score estimates and regularity.}
-For the sequence $(\theta^{(t)},s^{(t)},a^{(t)})_{t=1}^T$, write $\bphi^{(t)}=\bphi^{\theta^{(t)}}(s^{(t)},a^{(t)})$. The computable DDPM estimate is $\widehat\bphi^{(t)}=\sum_{k=1}^K\nabla_\theta\log\pi_\theta(a_{k-1}^{(t)}\mid a_k^{(t)},s^{(t)})$, whose conditional expectation given $(s^{(t)},a_0^{(t)})$ equals $\bphi^{(t)}$. For DDIM, the change-of-variables formula in Lemma~\ref{lem:ddpm-ddim-log-policy-densities} evaluates the endpoint score exactly, and we set $\widehat\bphi^{(t)}=\bphi^{(t)}$.
+For the sequence $(\theta^{(t)},s^{(t)},a^{(t)})_{t=1}^T$, write $\bphi^{(t)}=\bphi^{\theta^{(t)}}(s^{(t)},a^{(t)})$. The computable DDPM estimate is $\widehat\bphi^{(t)}=\sum_{k=1}^K\nabla_\theta\log\pi_\theta(a_{k-1}^{(t)}\mid a_k^{(t)},s^{(t)})$, whose conditional expectation given $(s^{(t)},a_0^{(t)})$ equals $\bphi^{(t)}$. For DDIM, the change-of-variables formula in Lemma~\ref{lem:feature-concentration-ddim} evaluates the endpoint score exactly, and we set $\widehat\bphi^{(t)}=\bphi^{(t)}$.
 
 \begin{aspt}[Smoothness, moments, and invertibility]\label{aspt:ddpm-bijection}
 Likelihood derivatives and expectations below may be interchanged. The following conditions hold uniformly at the iterates and along their update segments:
@@ -301,24 +302,25 @@ update region that
 The score moment $\beta_K^2$ controls the noise in the gradient estimate, while compatible approximation lets us relate a small gradient to a small value gap.
 
 \paragraph{Neural denoisers and adapters.}
-Suppose $\epsilon_\theta(\cdot,k,s)$ is smooth and $L_a$-Lipschitz, with $|\eta_k^{\mathsf{ddim}}|L_a<1$ at every DDIM step. Solving for its input is then a contraction, so the step is invertible and its inverse Jacobian has norm at most $\sqrt{\alpha_k}/(1-|\eta_k^{\mathsf{ddim}}|L_a)$. On a uniformly invertible parameter region, the width-$256$ tanh MLP and smooth U-Net architectures in Appendix~\ref{app:practical-network-regularity} have finite score moments when their parameters and state conditioning are bounded. The same calculation controls averaged log-likelihood curvature if the comparison policy has a finite third moment after pulling actions back through the initial actor. The weights may be independently trained, but the Fisher and advantage-approximation conditions also depend on the MDP.
+Suppose $\epsilon_\theta(\cdot,k,s)$ is smooth and $L_a$-Lipschitz, with $|\eta_k^{\mathsf{ddim}}|L_a<1$ at every DDIM step. Solving for its input is then a contraction, so the step is invertible and its inverse Jacobian has norm at most $\sqrt{\alpha_k}/(1-|\eta_k^{\mathsf{ddim}}|L_a)$. On a uniformly invertible parameter region, the width-$256$ tanh MLP and smooth U-Net architectures in the neural-network regularity analysis in \citet{tan2026learning} have finite score moments when their parameters and state conditioning are bounded. The same calculation controls averaged log-likelihood curvature if the comparison policy has a finite third moment after pulling actions back through the initial actor. The weights may be independently trained, but the Fisher and advantage-approximation conditions also depend on the MDP.
 
-For a trainable location adapter on a frozen MLP or U-Net, we can also bound the positive Fisher spectrum in terms of the backbone's Lipschitz constant and the adapter design (Appendix~\ref{app:adapter-fisher}). The bound allows redundant parameters and applies under reset or mixing sampling, where actions follow the current policy. For the hybrid sampling law, conditioning instead follows from the mixture-covariance argument in Appendix~\ref{app:hybrid-reset-dist}.
+For a trainable location adapter on a frozen MLP or U-Net, we can also bound the positive Fisher spectrum in terms of the backbone's Lipschitz constant and the adapter design (the location-adapter Fisher bound in \citet{tan2026learning}). The bound allows redundant parameters and applies under reset or mixing sampling, where actions follow the current policy. For the hybrid sampling law, conditioning instead follows from the mixture-covariance argument in the importance-weighted hybrid NPG analysis in \citet{tan2026learning}.
 
 
 
+\FloatBarrier
 \subsection{Monte Carlo Diffusion Vanilla Policy Gradient}
 We are now in a position to analyze the vanilla policy gradient update on diffusion policies, where one uses Equation (\ref{eq:diffusion-pg-thm}) for the DDPM sampler and Equation (\ref{eq:policy-gradient-thm}) for the DDIM sampler. The algorithm we analyze is presented below in Algorithm \ref{alg:dppo-vanilla-pg}, for which we defer the proofs to Appendix \ref{app:vanilla-pg}.
 
 
 \paragraph{Algorithm and score estimate.}
-Algorithm~\ref{alg:dppo-vanilla-pg} is vanilla PG with the diffusion-policy score substituted for the usual log-policy score. We use $L$ policy updates and $N$ online return labels per update, for $T=LN$ labels in total. Algorithm~\ref{alg:dppo-sampler} returns a state, an accepted action and its denoising path, together with a conditionally unbiased advantage label. With reset access, it uses geometric acceptance to sample $(s,a)\sim d_\nu^{\pi_\theta}$. With mixing, it takes complete geometric returns along the continuing trajectory, after one burn-in per batch. Both implementations freeze the policy during a batch. The path is retained because the DDPM score estimate requires its transition likelihoods, whereas DDIM uses the terminal score.
+Algorithm~\ref{alg:dppo-vanilla-pg} is vanilla PG with the diffusion-policy score substituted for the usual log-policy score. We use $L$ policy updates and $N$ online return labels per update, for $T=LN$ labels in total. The diffusion-policy rollout sampler in \citet{tan2026learning} returns a state, an accepted action and its denoising path, together with a conditionally unbiased advantage label. With reset access, it uses geometric acceptance to sample $(s,a)\sim d_\nu^{\pi_\theta}$. With mixing, it takes complete geometric returns along the continuing trajectory, after one burn-in per batch. Both implementations freeze the policy during a batch. The path is retained because the DDPM score estimate requires its transition likelihoods, whereas DDIM uses the terminal score.
 
 % We briefly outline the algorithm design, which is largely canonical with minor tweaks. Firstly, although we wish to recover $V^*(\rho)$, we instead optimize $V^\theta(\nu)$, and transfer the error back using $\lVert d_\rho^* / \nu \rVert_\infty$. Directly optimizing $V^\theta(\rho)$ is ineffective due to nonconvexity, but we show that a notion of gradient domination \ref{lem:gradient-dom}  allows Algorithm \ref{alg:dppo-vanilla-pg} to succeed.  Secondly, we construct a sampler (Algorithm \ref{alg:dppo-sampler}) as in \citet{agarwal2021theory} that yields samples $s^{(t)}, a_0^{(t)} \sim d_\nu^{\pi_{\theta^{(t)}}}$, unbiased advantage estimates $\widehat{A}^{(t)}$, and auxiliary denoising actions $a_1^{(t)},...,a_K^{(t)}$.  In the fixed-mixing case in Assumption \ref{aspt:coverage}(b)(i), the sampler first runs $b$ burn-in steps under $\pi_{\theta^{(t)}}$ and then proceeds as Algorithm~\ref{alg:dppo-sampler}. This replaces exact sampling from $d_\nu^{\pi_{\theta^{(t)}}}$ by a distribution within $O(c_{\mix}\kappa^b)$ total variation distance.
 % This provides nearly everything we need to estimate the policy gradient updates in Equations \ref{eq:diffusion-pg-thm} (DDPM) and \ref{eq:policy-gradient-thm} (DDIM), with only the log-policy gradient terms $\widehat{\bphi}^\theta$ (DDPM), $\bphi^\theta$ (DDIM) remaining. 
 
 % The first diffusion-specific step is to replace the unavailable terminal score by a computable object -- a pathwise score for DDPM, and an exact change-of-variables score for DDIM. We resolve this here.
-In dealing with diffusion policies, we first have to compute and bound the score features in Lemmas \ref{lem:ddpm-ddim-log-policy-densities} and \ref{lem:lipschitz-constant-policy}. Under resets or a stationary-start mixing batch, the estimators $\widehat A^{(t)}\widehat\bphi^{(t)}/(1-\gamma)$ and $\widehat A^{(t)}\bphi^{(t)}/(1-\gamma)$ are unbiased (Lemma~\ref{lem:unbiased-vanilla-pg}) for the policy gradient $\nabla_\theta V^{\pi_\theta}(\nu)$. For a finite burn-in, Theorem~\ref{thm:vanilla-pg-regret} includes the resulting coupling error. Together with the stated smoothness and second-moment conditions, this yields convergence to a stationary point: the stochastic ascent argument \citep{yuan22vanillapg} gives $\sum_{t=1}^T\E\|\nabla_\theta V^{(t)}(\nu)\|_2^2=O(\sqrt T)$. 
+In dealing with diffusion policies, we first have to compute the score features in Lemmas~\ref{lem:features-ddpm} and~\ref{lem:feature-concentration-ddim}, and bound them using the policy-score regularity analysis in \citet{tan2026learning}. Under resets or a stationary-start mixing batch, the estimators $\widehat A^{(t)}\widehat\bphi^{(t)}/(1-\gamma)$ and $\widehat A^{(t)}\bphi^{(t)}/(1-\gamma)$ are unbiased (Lemma~\ref{lem:unbiased-vanilla-pg}) for the policy gradient $\nabla_\theta V^{\pi_\theta}(\nu)$. For a finite burn-in, Theorem~\ref{thm:vanilla-pg-regret} includes the resulting coupling error. Together with the stated smoothness and second-moment conditions, this yields convergence to a stationary point: the stochastic ascent argument \citep{yuan22vanillapg} gives $\sum_{t=1}^T\E\|\nabla_\theta V^{(t)}(\nu)\|_2^2=O(\sqrt T)$. 
 
 
 
@@ -335,7 +337,7 @@ V^*(\rho)-V^{\pi_\theta}(\rho)
 \|\nabla_\theta V^{\pi_\theta}(\nu)\|_2.
 \end{align*}
 \end{lem}
-% \vspace{-1em}
+% 
 Lemma \ref{lem:gradient-dom} bounds the suboptimality gap of $\pi_\theta$ in terms of the minimum positive eigenvalue of its score feature covariance matrix and the norm of the policy gradient, up to the approximation and comparator errors. Related results have been established for tabular MDPs, softmax MDPs, linear quadratic control, regularized linear MDPs \citep{bhandari2024global}, and softmax neural policies \citep{wang2019neuralpolicygradientmethods}. While used here for diffusion policies, this gradient domination lemma applies more broadly to policy classes satisfying its conditions, and so may be of independent interest.
 Plugging our bounds on the rate of convergence into a stationary point into Lemma \ref{lem:gradient-dom} yields:
 
@@ -388,7 +390,7 @@ If an optimal policy itself satisfies the comparison conditions, we may take $\p
         \FOR{batch $i=1,\ldots,L$}
             \STATE Freeze the current policy for all $N$ rounds of this batch, set $\bb\gets0$, and, under mixing, run $b$ burn-in transitions.
             \FOR{$n=1,\ldots,N$}
-                \STATE Obtain $\widehat A,s,a,a_{1:K}$ from the reset or continuing branch of Algorithm~\ref{alg:dppo-sampler}.
+                \STATE Obtain $\widehat A,s,a,a_{1:K}$ from the reset or continuing branch of the diffusion-policy rollout sampler in \citet{tan2026learning}.
                 \STATE Evaluate $\widehat\bphi$ from the DDPM path, or set $\widehat\bphi=\bphi$ using the exact DDIM score.
                 \STATE $\bb\gets\bb+\widehat A\widehat\bphi/(N(1-\gamma))$.
             \ENDFOR
@@ -405,10 +407,10 @@ If an optimal policy itself satisfies the comparison conditions, we may take $\p
         \STATE {\bfseries Initialize:} $\theta^{(1)}$ with finite comparator KL divergence.
         \FOR{batch $i=1,\ldots,L$}
             \STATE Let $t_i=iN$ and write $\theta^{(t_i)}$ for the parameter frozen throughout this batch. Under mixing, first run $b$ burn-in transitions.
-            \STATE Collect $N$ online labels with the reset or continuing branch of Algorithm~\ref{alg:dppo-sampler}; hybrid initial-state interaction uses $\nu=\rho$.
+            \STATE Collect $N$ online labels with the reset or continuing branch of the diffusion-policy rollout sampler in \citet{tan2026learning}; hybrid initial-state interaction uses $\nu=\rho$.
             \STATE Evaluate the DDIM endpoint feature $\bphi(s,a)=\nabla_\theta\log\pi_\theta(a\mid s)$ at every sampled pair.
             \IF{hybrid access}
-                \STATE Reveal $N$ unused offline trajectories. Apply the offline branch of Algorithm~\ref{alg:dppo-sampler} to each, and evaluate the same current-policy features.
+                \STATE Reveal $N$ unused offline trajectories. Apply the offline branch of the diffusion-policy rollout sampler in \citet{tan2026learning} to each, and evaluate the same current-policy features.
                 \STATE Form $\widehat\gL_A$ by giving the online and offline squared losses equal total weight.
             \ELSE
                 \STATE Set $\widehat\gL_A(\bg)=N^{-1}\sum_{n=1}^N(\widehat A_n-\langle\bg,\bphi_n\rangle)^2$.
@@ -431,6 +433,7 @@ If an optimal policy itself satisfies the comparison conditions, we may take $\p
 
 
 \clearpage
+\FloatBarrier
 \subsection{Monte Carlo Diffusion Natural Policy Gradient}
 
 
@@ -450,7 +453,7 @@ With on-policy action sampling, NPG preconditions the policy gradient by the Moo
 =\E_{(s,a)\sim q^{(t)}}\big[(A^{\pi^{(t)}}(s,a)-\langle\bg,\bphi^{(t)}(s,a)\rangle)^2\big].
 \]
 Then $\bg^{(t)}$ is the minimum-norm minimizer over $\gG$, and the population update is $\theta^{(t+1)}=\theta^{(t)}+\eta\bg^{(t)}$.
-As such, performing NPG amounts to regressing the advantage function of $\pi_\theta$ on the policy score features. The exact NPG update is rarely available, but can be approximated with on-policy sampling (Algorithm \ref{alg:dppo-sampler}). Under hybrid sampling, the same regression uses the mixed feature covariance, so offline data can supply directions that online samples miss. We bound its error under the comparison policy to obtain a performance guarantee. 
+As such, performing NPG amounts to regressing the advantage function of $\pi_\theta$ on the policy score features. The exact NPG update is rarely available, but can be approximated with on-policy sampling (the diffusion-policy rollout sampler in \citet{tan2026learning}). Under hybrid sampling, the same regression uses the mixed feature covariance, so offline data can supply directions that online samples miss. We bound its error under the comparison policy to obtain a performance guarantee. 
 
 
 \paragraph{Algorithm and DDIM restriction.} Algorithm \ref{alg:dppo-reinforce} performs batched NPG. Within batch $i$, the policy is fixed, $N$ samples are collected,
@@ -458,18 +461,18 @@ and the update direction is obtained by regressing advantage estimates on score 
 This is tractable for DDIM by Lemma~\ref{lem:feature-concentration-ddim}. For DDPM, squaring a conditionally unbiased path feature adds its conditional covariance to the regression matrix. Thus unbiasedness suffices for vanilla PG but does not recover the NPG regression. We analyze the exact DDIM endpoint features.
 
 \paragraph{Mixing and hybrid sampling.}
-For mixing, a frozen policy has stationary sampling law $m_\theta\pi_\theta$. NPG uses this law as regression weights, so the proof need not differentiate a value objective through $m_\theta$. The remaining obstacle is dependence between complete returns, handled by the batch variance bound in Appendix~\ref{app:npg-mixing}.
+For mixing, a frozen policy has stationary sampling law $m_\theta\pi_\theta$. NPG uses this law as regression weights, so the proof need not differentiate a value objective through $m_\theta$. The remaining obstacle is dependence between complete returns, handled by the batch variance bound in the mixing NPG analysis in \citet{tan2026learning}.
 
-The logged returns estimate the behavior policy's value, not the current policy's, so we correct them using importance sampling. For $Q^{\pi_\theta}(s,a)$, the recorded action $a$ is fixed and the importance ratios begin at the next action. For $V^{\pi_\theta}(s)$, we also reweight the first action. This value estimate averages over the trajectory's first action, so it cannot also be conditioned on that action as the regression feature. Algorithm~\ref{alg:dppo-sampler} instead pairs it with an independent action drawn from the behavior policy at the stored state. Combining this branch with the $Q$ branch gives a conditionally unbiased advantage label and preserves the feature law $\mu$. The learner can therefore use the logged trajectories without fitting a critic or restarting at their stored states. The proof requires finite score-weighted return moments and a fresh block of logged trajectories for each update.
+The logged returns estimate the behavior policy's value, not the current policy's, so we correct them using importance sampling. For $Q^{\pi_\theta}(s,a)$, the recorded action $a$ is fixed and the importance ratios begin at the next action. For $V^{\pi_\theta}(s)$, we also reweight the first action. This value estimate averages over the trajectory's first action, so it cannot also be conditioned on that action as the regression feature. The diffusion-policy rollout sampler in \citet{tan2026learning} instead pairs it with an independent action drawn from the behavior policy at the stored state. Combining this branch with the $Q$ branch gives a conditionally unbiased advantage label and preserves the feature law $\mu$. The learner can therefore use the logged trajectories without fitting a critic or restarting at their stored states. The proof requires finite score-weighted return moments and a fresh block of logged trajectories for each update.
 
 % Algorithm \ref{alg:dppo-reinforce} optimizes over $L$ batches of $N$ datapoints, where $LN=T$.\footnote{Write $(t_i)_{i=1}^L$ for the trajectories with updates, and $t_{\last}$ for the last trajectory before $t$ with an update. Trajectory $t_{i-1}+n$ is the $n$-th episode in the $i$-th batch, with update at $t_i$. We write $s_{h}^{(t_i,n)} \coloneqq s_{h}^{(t_{i-1}+n)}$ to denote the state at batch $i$, batch index $n$, and horizon $h$, and likewise for actions and rewards.} 
 % Given a batch $\{\widehat{A}^{(t_i,n)}, s^{(t_i,n)},a_{0:K}^{(t_i,n)} \}_{n=1}^N \sim d^{(t_i - 1)}$, regress advantage estimates $\widehat{A}^{(t,n)}$ on features $\bphi^{(t,n)} := \bphi^{\theta^{(t)}}(s^{(t,n)}, a^{(t,n)})$, which gives $\theta^{(t_i+1)} \gets \theta^{(t_i)} + \eta \cdot \widehat{\bg}^{(t_i)}$, where
-% \vspace{-1em}
+% 
 % \begin{align*}
 %     \widehat{\bg}^{(t_i)} \in \argmin_{\bg \in \gG} \widehat{\gL}_A^{(t_i)}(\bg, \theta^{(t_i)}) \coloneqq \frac{1}{N}\sum_{n=1}^N (\widehat{A}^{(t_i,n)} - \langle \bg, \bphi^{(t_i,n)}\rangle)^2.
 % \end{align*}
 % % Lemma \ref{lem:least-squares-npg} yields $\widehat{\bg}^{(t)}$ with \mbox{$\lVert \widehat{\bg}^{(t)} - \bg^{(t)}\rVert_2^2 = O(1/N)$}. 
-% \vspace{-3ex}
+% 
 
 % This is tractable for DDIM, as we can evaluate $\bphi^{(t_i,n)}$ via Lemma \ref{lem:ddpm-ddim-log-policy-densities}. However, DDPM only has access to $\widehat{\bphi}^{(t_i,n)}$, leading to an errors-in-features regression with inconsistent least-squares estimates. It is unclear how this can be overcome, and so we leave DDPM NPG to future work.
 
@@ -517,14 +520,14 @@ For the fixed stochastic comparison policy introduced above, write the initial K
 \KL(\pi_{\rm cmp}(\cdot\mid s)\|\pi^{(1)}(\cdot\mid s)).
 \]
 \begin{aspt}[NPG transfer and moments]\label{aspt:npg-transfer}
-The comparator has $\mathcal K_0<\infty$, and the current-policy score $\bphi^\theta$ is integrable under $d_\rho^{\pi_{\rm cmp}}$. Uniformly over the update region, the fitted population coefficient satisfies $\gL_A^{d_\rho^{\pi_{\rm cmp}}}(\bg^\theta,\theta)\leq\epsilon_{\rm bias}$ and $\|\E_{d_\rho^{\pi_{\rm cmp}}}\bphi^\theta\|\leq B_*$. Under reset or mixing sampling, $\E_{q_\theta}\|\bphi^\theta\bphi^{\theta\top}-\bLambda^\theta\|_F^2\leq M_F$. Under hybrid sampling, the separate online and offline covariance and score-weighted label moments satisfy the conditions in Appendix~\ref{app:hybrid-reset-dist}.
+The comparator has $\mathcal K_0<\infty$, and the current-policy score $\bphi^\theta$ is integrable under $d_\rho^{\pi_{\rm cmp}}$. Uniformly over the update region, the fitted population coefficient satisfies $\gL_A^{d_\rho^{\pi_{\rm cmp}}}(\bg^\theta,\theta)\leq\epsilon_{\rm bias}$ and $\|\E_{d_\rho^{\pi_{\rm cmp}}}\bphi^\theta\|\leq B_*$. Under reset or mixing sampling, $\E_{q_\theta}\|\bphi^\theta\bphi^{\theta\top}-\bLambda^\theta\|_F^2\leq M_F$. Under hybrid sampling, the separate online and offline covariance and score-weighted label moments satisfy the conditions in the importance-weighted hybrid NPG analysis in \citet{tan2026learning}.
 \end{aspt}
 The transfer error measures how well the fitted advantage predicts under the comparator's occupancy, rather than only under its training law $q_\theta$. The bound $B_*$ on the comparison mean score converts coefficient-estimation error into performance error. The fourth moment controls estimation of the feature covariance. Write $\bg_i=\bg^{\theta^{(t_i)}}$ for the batch population coefficient and $\widehat\bg_i$ for its constrained least-squares estimate. Conditional expectation given the history before batch $i$ is denoted by $\E_i$. For each sampling case, the least-squares analysis gives $\E_i\|\widehat\bg_i-\bg_i\|\leq a_N$. Under resets it is
 \[
 a_N=\frac{2(\sqrt{C_A}\beta_K+G\sqrt{M_F})}{\lambda\sqrt N}
 +\frac{8GM_F}{\lambda^2N},\qquad C_A=\frac{4(1+\gamma)}{(1-\gamma)^2}.
 \]
-For mixing, $a_N=a_N^{\rm mix}$ is the displayed bound in Appendix~\ref{app:npg-mixing}, which multiplies the sampling variances by $\tau_{\rm mix}$ and adds $2Gc_{\rm mix}\kappa^b$. For hybrid sampling, $a_N=a_N^{\rm IS}$ is the bound in Appendix~\ref{app:hybrid-reset-dist}, using the online and importance-weighted offline moments. These bounds are all of order $N^{-1/2}$ for fixed moments and mixing constants, with a sufficiently long burn-in in the mixing case.
+For mixing, $a_N=a_N^{\rm mix}$ is the displayed bound in the mixing NPG analysis in \citet{tan2026learning}, which multiplies the sampling variances by $\tau_{\rm mix}$ and adds $2Gc_{\rm mix}\kappa^b$. For hybrid sampling, $a_N=a_N^{\rm IS}$ is the bound in the importance-weighted hybrid NPG analysis in \citet{tan2026learning}, using the online and importance-weighted offline moments. These bounds are all of order $N^{-1/2}$ for fixed moments and mixing constants, with a sufficiently long burn-in in the mixing case.
 
 \begin{thm}[DDIM NPG Regret]\label{thm:npg-regret}
 Under Assumptions~\ref{aspt:coverage}--\ref{aspt:ddpm-bijection} and \ref{aspt:npg-transfer}, use the corresponding reset, mixing, or hybrid branch of Algorithm~\ref{alg:dppo-reinforce}, with $T=LN$ and its coefficient bound $a_N$. For any $\eta>0$ whose update segments satisfy the regularity assumptions, for $0<\delta<1$, with probability at least $1-\delta$,
@@ -537,7 +540,7 @@ Under Assumptions~\ref{aspt:coverage}--\ref{aspt:ddpm-bijection} and \ref{aspt:n
 \end{align*}
 The expectation bound omits the last term. With $L=N=\sqrt T$ and $\eta=\sqrt{2\mathcal K_0/(LL_\theta^{(K)}G^2)}$, using positive upper bounds for zero constants, the statistical terms are $O(T^{3/4})$. The mixing case uses $c_{\rm mix}\kappa^b\leq T^{-1}$ and adds $Lb$ burn-in transitions. The hybrid case uses $T$ independent offline trajectory records, whose expected total length is $T/(1-\gamma)$. Online return lengths are charged as in Appendix~\ref{app:vanilla-pg-mixing}. 
 \end{thm}
-The coefficient bound $a_N$ retains the dependence on the smallest positive covariance eigenvalue $\lambda$ in Assumption~\ref{aspt:npg-concentrability}. Example~\ref{ex:small-ball-comparator} makes the comparison-policy term $O(\sqrt T)$ and controls the resulting score constants for the neural denoisers verified in Appendix~\ref{app:practical-network-regularity}. The advantage-transfer error remains explicit.
+The coefficient bound $a_N$ retains the dependence on the smallest positive covariance eigenvalue $\lambda$ in Assumption~\ref{aspt:npg-concentrability}. Example~\ref{ex:small-ball-comparator} makes the comparison-policy term $O(\sqrt T)$ and controls the resulting score constants for the neural denoisers verified in the neural-network regularity analysis in \citet{tan2026learning}. The advantage-transfer error remains explicit.
 
 % Briefly, after showing concentration for the DDIM gradient update: $\lVert \widehat{\bg}^{(t_i)} - \bg^{(t_i)}\rVert_2 \leq \widetilde{O}(1/\sqrt{n})$, the proof follows by the analysis of \citet{agarwal2021theory, zhou2023offline}, and choosing the number of batches $L$, batch size $N$, and learning rate $\eta$ judiciously.
 
@@ -558,7 +561,7 @@ $T\sqrt{\epsilon_{\mathrm{bias}}}/(1-\gamma)$ replaced by
 $N\sum_{i=1}^L\sqrt{\epsilon_i}/(1-\gamma)$.
 The expectation bound uses the expectation of this sum. Taking
 $\epsilon_i=\epsilon_{\mathrm{bias}}$ recovers the displayed theorem.
-Appendix~\ref{app:two-layer-shape-example} verifies this cumulative error for a
+The two-layer neural actor example in \citet{tan2026learning} verifies this cumulative error for a
 two-layer tanh actor whose linked hidden and output weights change its
 distributional shape under the actual stochastic NPG update.
 \end{rmk}
@@ -576,17 +579,17 @@ V^*(\rho)-V^{\pi_{{\rm cmp},r}}(\rho)\leq\frac{L_Qr}{1-\gamma}.
 \]
 Taking $r=R/\sqrt T$ makes the regret contribution of this value gap at most $L_QR\sqrt T/(1-\gamma)$, with $\mathcal K_0\leq\log(c_0^{-1})+(m/2)\log T$.
 
-For the Gaussian-latent neural denoisers in Appendix~\ref{app:practical-network-regularity}, conditioning on these balls increases the comparison score and averaged-curvature bounds only polylogarithmically in $T$. At fixed architecture, mass exponent $m$, and confidence level, the averaged-curvature NPG argument gives statistical terms $O(T^{3/4}(\log(2T))^{5/4})$ on a common bounded parameter region with uniform invertibility, Fisher, coefficient, and sampling-moment bounds. The calculation following Equation~(\ref{eq:conditioned-gaussian-moment}) establishes these rates. The advantage-transfer contribution remains $N\sum_i\sqrt{\epsilon_i}/(1-\gamma)$. Vanilla PG additionally needs control of its density ratio $C$, which may grow as the ball shrinks.
+For the Gaussian-latent neural denoisers in the neural-network regularity analysis in \citet{tan2026learning}, conditioning on these balls increases the comparison score and averaged-curvature bounds only polylogarithmically in $T$. At fixed architecture, mass exponent $m$, and confidence level, the averaged-curvature NPG argument gives statistical terms $O(T^{3/4}(\log(2T))^{5/4})$ on a common bounded parameter region with uniform invertibility, Fisher, coefficient, and sampling-moment bounds. The conditioned-Gaussian moment calculation in \citet{tan2026learning} establishes these rates. The advantage-transfer contribution remains $N\sum_i\sqrt{\epsilon_i}/(1-\gamma)$. Vanilla PG additionally needs control of its density ratio $C$, which may grow as the ball shrinks.
 
 Pretraining can improve the mass constants $c_0$ and $m$. An effective exponent $m<d_A$ can reflect concentration near a lower-dimensional set over a range of scales. At points of finite positive density, a fixed smooth full-dimensional policy instead has ambient-dimensional scaling as $r\to0$. \end{exmp}
 
 
 \begin{exmp}[Finetuning only task-relevant coordinates]
-Suppose the reward and controlled transitions depend on an action only through its task-relevant coordinates, and finetuning leaves the conditional law of the remaining coordinates fixed. Appendix~\ref{app:intrinsic-npg-lift} shows that the score, Fisher, compatible residual, and stochastic NPG updates then coincide with those in the reduced action space. Adding such fixed task-irrelevant coordinates therefore leaves all NPG learning constants unchanged. This supplies an intrinsic-dimensional rate when the actor and the task share this structure.
+Suppose the reward and controlled transitions depend on an action only through its task-relevant coordinates, and finetuning leaves the conditional law of the remaining coordinates fixed. The intrinsic-coordinate NPG result in \citet{tan2026learning} shows that the score, Fisher, compatible residual, and stochastic NPG updates then coincide with those in the reduced action space. Adding such fixed task-irrelevant coordinates therefore leaves all NPG learning constants unchanged. This supplies an intrinsic-dimensional rate when the actor and the task share this structure.
 \end{exmp}
 
 \begin{exmp}[Learning with neural and multimodal actors]
-To apply the NPG bound, the learning assumptions must hold together along the stochastic updates. Appendix~\ref{app:two-layer-shape-example} verifies them for a two-layer tanh actor with linked hidden and output weights that change its distributional shape while learning an unknown noisy reward. Its cumulative transfer error is nonzero but controlled, yielding $T^{3/4}$ regret up to logarithmic factors. Appendix~\ref{app:joint-stochastic-example} gives a complementary analytic two-mode actor with exact compatibility and the same regret order. This second construction verifies multimodality explicitly, whereas the first supplies a finite neural network. Both allow redundant parameters through the Fisher pseudoinverse.
+To apply the NPG bound, the learning assumptions must hold together along the stochastic updates. The two-layer neural actor example in \citet{tan2026learning} verifies them for a two-layer tanh actor with linked hidden and output weights that change its distributional shape while learning an unknown noisy reward. Its cumulative transfer error is nonzero but controlled, yielding $T^{3/4}$ regret up to logarithmic factors. The stochastic multimodal actor example in \citet{tan2026learning} gives a complementary analytic two-mode actor with exact compatibility and the same regret order. This second construction verifies multimodality explicitly, whereas the first supplies a finite neural network. Both allow redundant parameters through the Fisher pseudoinverse.
 \end{exmp}
 
 
@@ -627,7 +630,8 @@ To apply the NPG bound, the learning assumptions must hold together along the st
 
 
 
-% \subsection{With strategic exploration}
+% \FloatBarrier
+
 
 % Use linear MDP style exploration with NTK features.
 
@@ -690,8 +694,8 @@ Each difference is nonnegative because $\pi_h^{f^{(t)}}$ is greedy. This measure
     \renewcommand{\arraystretch}{1.4}
     \begin{tabular}{|>{\raggedright\arraybackslash}p{.17\linewidth}|>{\raggedright\arraybackslash}p{.36\linewidth}|>{\raggedright\arraybackslash}p{.18\linewidth}|>{\raggedright\arraybackslash}p{.17\linewidth}|}
         \hline \textbf{Assumption} &  \textbf{Purpose} &  \textbf{Used in} &  \textbf{Location} \\
-        \hline Assumptions~\ref{aspt:coverage}, \ref{aspt:npg-concentrability} & Reset/mixing access, comparator coverage, positive Fisher spectrum & Theorems~\ref{thm:vanilla-pg-regret}, \ref{thm:npg-regret}, \ref{thm:npg-mixing-regret} & Section~\ref{sec:policy-opt} \\
-        \hline Appendix~\ref{app:hybrid-reset-dist} & Logged trajectories, known behavior policy, weighted-return moments, mixture positive spectrum & Theorem~\ref{thm:hybrid-npg-regret} & Appendix~\ref{app:hybrid-reset-dist} \\
+        \hline Assumptions~\ref{aspt:coverage}, \ref{aspt:npg-concentrability} & Reset/mixing access, comparator coverage, positive Fisher spectrum & Theorems~\ref{thm:vanilla-pg-regret}, \ref{thm:npg-regret}, and mixing NPG result \citep{tan2026learning} & Section~\ref{sec:policy-opt} \\
+        \hline Hybrid NPG conditions \citep{tan2026learning} & Logged trajectories, known behavior policy, weighted-return moments, mixture positive spectrum & Hybrid NPG result \citep{tan2026learning} & Hybrid NPG analysis \citep{tan2026learning} \\
         \hline Assumption~\ref{aspt:ddpm-bijection} & Likelihood regularity, moments, result-specific smoothness & Theorems~\ref{thm:vanilla-pg-regret}, \ref{thm:npg-regret} & Section~\ref{sec:policy-opt} \\
         \hline Assumption~\ref{aspt:approx-realizability} & Compatible-approximation residual for vanilla PG & Theorem~\ref{thm:vanilla-pg-regret}, Lemma~\ref{lem:gradient-dom} & Section~\ref{sec:policy-opt} \\
         \hline Assumption~\ref{aspt:npg-transfer} & Comparison-policy transfer error, mean score, and covariance moments & Theorem~\ref{thm:npg-regret} & Section~\ref{sec:policy-opt} \\
@@ -713,7 +717,7 @@ are replaced by the current critic-greedy actions. This avoids the inconsistency
 the actions in the Bellman targets.
 
 \begin{algorithm}[t]
-    \caption{\aigen{Diffusion Policy Behavior Cloning of an Optimistic Critic}}
+    \caption{Diffusion Policy Behavior Cloning of an Optimistic Critic}
     \begin{algorithmic}[1]
             \STATE {\bfseries Input:} $\{\pi_\theta \mid \theta \in \Theta \}$, $\gF$, optional $\gD^{\off}$. 
             \STATE {\bfseries Initialize:} $\gD_h^{(0)}\gets\emptyset$. Select $f^{(1)}$ using the appropriate critic rule below on the available data, then clone it to obtain $\pi^{(1)}$.  
@@ -756,7 +760,7 @@ For fixed $H,L_f,R_A,d_A$, the schedule in Appendix~\ref{app:bc-sampler-constant
 \end{equation}
 Consequently, if $\beta$ and SEC grow at most polylogarithmically in $T$ and $\sum_t\epsscore^{(t)}=O(\sqrt T)$, the total regret is $\widetilde O(\sqrt T)$. For example, a $1/\sqrt t$ prediction-error rate for each current target under the deployed states is sufficient. Establishing this rate for general replay-based neural finetuning remains open. The DDIM conclusion additionally needs uniform nonexpansiveness, which an average Jacobian-matching error alone does not imply.
 
-\paragraph{Hybrid data.} Under the offline sampling and coverage conditions of Appendix~\ref{app:hybrid}, backward fitted-Q iteration replaces the confidence-set search. Set $N_{\off}\ge1$, $n=N_{\off}+T$, and use
+\paragraph{Hybrid data.} Under the offline sampling and coverage conditions of the hybrid fitted-Q iteration analysis in \citet{tan2026learning}, backward fitted-Q iteration replaces the confidence-set search. Set $N_{\off}\ge1$, $n=N_{\off}+T$, and use
 \[
  \beta_{\rm hyb}=C\log\!\frac{2H(n+1)\gN_\gF(1/(n+1))^2}{\delta}
 \]
@@ -765,7 +769,7 @@ in the critic term. With probability at least $1-\delta$, the regret bound then 
  O\!\left(H^2T\sqrt{\frac{c_{\off}^*(\gF)}{N_{\off}}
        \log\!\frac{2H(n+1)\gN_\gF(1/(n+1))^2}{\delta}}\right).
 \]
-Given access to offline data, the learner can omit the computationally inefficient search over the online confidence sets, at the cost of an additional term dependent on the offline dataset's quality. Here, offline coverage means Bellman-error coverage rather than uniform state-action coverage: the offline distribution must place mass where Bellman errors relevant to $\pi^\star$ can be detected. This is quantified by the single-policy concentrability coefficient $c_{\off}^*(\gF)$ in Definition \ref{defn:spc}, so poor offline data degrades the bound through this coefficient rather than through raw dataset size alone. For $N_{\off}=\Theta(T)$, fixed $H,c_{\off}^*(\gF)$, and a polylogarithmic covering-number logarithm, this extra term is $\widetilde O(\sqrt T)$.
+Given access to offline data, the learner can omit the computationally inefficient search over the online confidence sets, at the cost of an additional term dependent on the offline dataset's quality. Here, offline coverage means Bellman-error coverage rather than uniform state-action coverage: the offline distribution must place mass where Bellman errors relevant to $\pi^\star$ can be detected. This is quantified by the single-policy concentrability coefficient $c_{\off}^*(\gF)$ defined in \citet{tan2026learning}, so poor offline data degrades the bound through this coefficient rather than through raw dataset size alone. For $N_{\off}=\Theta(T)$, fixed $H,c_{\off}^*(\gF)$, and a polylogarithmic covering-number logarithm, this extra term is $\widetilde O(\sqrt T)$.
 
 When compared to the results in Section \ref{sec:policy-opt}, we see that the critic-cloning result has a critic contribution of order $\sqrt{T}$ rather than $T^{3/4}$, at the cost of score-matching and sampler-approximation terms. When the score
 model is learned online from scratch, these terms can dominate early training. Policy optimization
@@ -782,21 +786,39 @@ For a pretrained policy $\pi_0$, take the cloning target
  q_{\tau,h}^{f}(da\mid s)\propto
  e^{f_h(s,a)/\tau}\pi_{0,h}(da\mid s),\qquad\tau>0.
 \]
-This multiplies the relative probability of two actions by the exponential of their critic-value difference divided by $\tau$. It therefore favors high-value actions while retaining the pretrained policy's support. If the pretrained law places at least $c_0(r/R)^m$ mass within radius $r$ of each selected greedy action, Proposition~\ref{prop:gibbs-cloning} bounds the per-stage target loss by $L_fr+\tau[\log(c_0^{-1})+m\log(R/r)]$. Choosing $r$ and $\tau$ of order $T^{-1/2}$ gives $\widetilde O(\sqrt T)$ cumulative target loss for fixed constants. The proposition also gives rejection sampling from this target with explicit proposal cost, which can grow exponentially in $m$. This changes the cloning target, while preserving the critic update and its regret analysis.
+This multiplies the relative probability of two actions by the exponential of their critic-value difference divided by $\tau$. It therefore favors high-value actions while retaining the pretrained policy's support. If the pretrained law places at least $c_0(r/R)^m$ mass within radius $r$ of each selected greedy action, the critic-tilted Gibbs target result in \citet{tan2026learning} bounds the per-stage target loss by $L_fr+\tau[\log(c_0^{-1})+m\log(R/r)]$. Choosing $r$ and $\tau$ of order $T^{-1/2}$ gives $\widetilde O(\sqrt T)$ cumulative target loss for fixed constants. The same result also gives rejection sampling from this target with explicit proposal cost, which can grow exponentially in $m$. This changes the cloning target, while preserving the critic update and its regret analysis.
 
 \label{ex:finite-state-cloning}
-To turn this target into a learned diffusion actor, Appendix~\ref{app:gibbs-neural-fitting} draws fresh synthetic actions at each state, weights their denoising losses by the critic, and searches a finite neural class. A finite softmax-network construction controls approximation error, and exhaustive optimization gives an explicit training guarantee. With per-round Wasserstein error and temperature both $t^{-1/2}$, the cumulative actor contribution is $\widetilde O(\sqrt T)$ for fixed problem constants. This construction assumes all states are known and the pretrained sampler can be queried at each one. Its synthetic-sample, network-search, and denoising costs can be large, although they use no additional environment transitions. A small SEC for the deployed policies is still needed for the same total regret rate.
+To turn this target into a learned diffusion actor, the finite-neural-class denoising construction in \citet{tan2026learning} draws fresh synthetic actions at each state, weights their denoising losses by the critic, and searches a finite neural class. A finite softmax-network construction controls approximation error, and exhaustive optimization gives an explicit training guarantee. With per-round Wasserstein error and temperature both $t^{-1/2}$, the cumulative actor contribution is $\widetilde O(\sqrt T)$ for fixed problem constants. This construction assumes all states are known and the pretrained sampler can be queried at each one. Its synthetic-sample, network-search, and denoising costs can be large, although they use no additional environment transitions. A small SEC for the deployed policies is still needed for the same total regret rate.
 \end{exmp}
 
 
 
 
-\begin{figure*}[t!]
-    
-    \includegraphics[width=\linewidth]{figures/ch05/imgs/combined.png}
-    \caption[Cumulative regret and evaluation return of diffusion policy algorithms on Gym and Robomimic]{The six plots on the left column depict cumulative reference-return regret, defined in Appendix~\ref{app:tables}, for each algorithm on each environment. The six plots on the right column depict the evaluation reward of each algorithm on each environment, where the Gym environments are evaluated on the actual reward function and the Robomimic environments are evaluated on the success rate, as in \citet{ren2024diffusionpolicypolicyoptimization}. 95\% CI over 5 seeds.}
-    \label{fig:combined}
-\end{figure*}
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.48\linewidth,trim={0bp 222.48bp 1055.52bp 0bp},clip]{figures/ch05/imgs/combined.png}\hfill\includegraphics[width=0.48\linewidth,trim={640.8bp 222.48bp 410.4bp 0bp},clip]{figures/ch05/imgs/combined.png}
+\par\bigskip
+\includegraphics[width=0.48\linewidth,trim={224.64bp 222.48bp 846bp 0bp},clip]{figures/ch05/imgs/combined.png}\hfill\includegraphics[width=0.48\linewidth,trim={869.76bp 222.48bp 201.6bp 0bp},clip]{figures/ch05/imgs/combined.png}
+\caption[Cumulative regret and evaluation return of diffusion policy algorithms on Gym and Robomimic]{Cumulative reference-return regret (left) and evaluation reward (right) for Hopper (top) and HalfCheetah (bottom). Reference-return regret is defined in the numerical experiment supplement of \citet{tan2026learning}. Shaded bands show 95\% confidence intervals over 5 seeds. The remaining environments continue on the following pages.}
+\label{fig:combined}
+\end{figure}
+\begin{figure}[p]
+\ContinuedFloat
+\centering
+\includegraphics[width=0.48\linewidth,trim={434.16bp 222.48bp 639.36bp 0bp},clip]{figures/ch05/imgs/combined.png}\hfill\includegraphics[width=0.48\linewidth,trim={1078.56bp 222.48bp 0bp 0bp},clip]{figures/ch05/imgs/combined.png}
+\par\bigskip
+\includegraphics[width=0.48\linewidth,trim={0bp 0bp 1055.52bp 202.32bp},clip]{figures/ch05/imgs/combined.png}\hfill\includegraphics[width=0.48\linewidth,trim={640.8bp 0bp 410.4bp 202.32bp},clip]{figures/ch05/imgs/combined.png}
+\caption[]{Diffusion policy results (continued): Walker2D (top) and Can (bottom). Left: cumulative reference-return regret. Right: evaluation reward for Gym, and success rate for Robomimic, as in \citet{ren2024diffusionpolicypolicyoptimization}. Shaded bands show 95\% confidence intervals over 5 seeds.}
+\end{figure}
+\begin{figure}[p]
+\ContinuedFloat
+\centering
+\includegraphics[width=0.48\linewidth,trim={224.64bp 0bp 846bp 202.32bp},clip]{figures/ch05/imgs/combined.png}\hfill\includegraphics[width=0.48\linewidth,trim={869.76bp 0bp 201.6bp 202.32bp},clip]{figures/ch05/imgs/combined.png}
+\par\bigskip
+\includegraphics[width=0.48\linewidth,trim={434.16bp 0bp 639.36bp 202.32bp},clip]{figures/ch05/imgs/combined.png}\hfill\includegraphics[width=0.48\linewidth,trim={1078.56bp 0bp 0bp 202.32bp},clip]{figures/ch05/imgs/combined.png}
+\caption[]{Diffusion policy results (continued): Lift (top) and Square (bottom). Left: cumulative reference-return regret. Right: evaluation reward for Gym, and success rate for Robomimic, as in \citet{ren2024diffusionpolicypolicyoptimization}. Shaded bands show 95\% confidence intervals over 5 seeds.}
+\end{figure}
 \noindent
 
 
@@ -811,7 +833,7 @@ We implement three more practical variants motivated by Algorithms~\ref{alg:dppo
 
 
 The experiments are run on five seeds, $42,43,44,45,46$, in sequence from the seed used in
-\citet{ren2024diffusionpolicypolicyoptimization}. We report means and 95\% confidence intervals. In line with \cite{ren2024diffusionpolicypolicyoptimization}, we employ a critic with generalized advantage estimation \citep{schulman2018gae} instead of using advantage estimates from Algorithm \ref{alg:dppo-sampler}. Further tables with CIs over seeds depicting the best value achieved by each algorithm, normalized regret statistics, and fits of the regret exponent $T^\alpha$ for each environment can be found in Appendix \ref{app:tables}.
+\citet{ren2024diffusionpolicypolicyoptimization}. We report means and 95\% confidence intervals. In line with \cite{ren2024diffusionpolicypolicyoptimization}, we employ a critic with generalized advantage estimation \citep{schulman2018gae} instead of using advantage estimates from the diffusion-policy rollout sampler in \citet{tan2026learning}. Further tables with CIs over seeds depicting the best value achieved by each algorithm, normalized regret statistics, and fits of the regret exponent $T^\alpha$ for each environment can be found in the numerical experiment supplement of \citet{tan2026learning}.
 
 
 \begin{table}[H]
@@ -837,7 +859,7 @@ The experiments are run on five seeds, $42,43,44,45,46$, in sequence from the se
 
 
 \paragraph{Diffusion policies can exhibit sublinear empirical regret.}
-Figure~\ref{fig:combined} and Table~\ref{tab:statistics} show that most diffusion-policy methods exhibit sublinear empirical regret on most environments. The per-seed tests in Appendix~\ref{app:tables} reject an exponent of at least one in $15$ of the $18$ cells for Vanilla PG, DPPO+DDIM, and Modified DIPO. Not every method is sublinear on
+Figure~\ref{fig:combined} and Table~\ref{tab:statistics} show that most diffusion-policy methods exhibit sublinear empirical regret on most environments. The per-seed tests in the numerical experiment supplement of \citet{tan2026learning} reject an exponent of at least one in $15$ of the $18$ cells for Vanilla PG, DPPO+DDIM, and Modified DIPO. Not every method is sublinear on
 every environment. The modified DIPO variant improves over DIPO on most tasks by decoupling critic estimation
 from behavior cloning.
 
@@ -847,7 +869,7 @@ The results should not be read as contradicting Theorem \ref{thm:dipo-bc-regret}
 model is learned online from scratch, as it is within the numerical experiments, these terms can dominate early training. Policy optimization
 has a weaker asymptotic rate in our theory, but it does not need to repeatedly score-match a moving
 critic-induced greedy policy. This may help explain why DPPO-style methods can outperform DIPO-style
-methods in our experiments, even though Theorem \ref{thm:dipo-bc-regret} has better dependence in $T$ when the cloning and sampler errors are controlled. Table~\ref{tab:actor-loss} examines the empirical denoising losses, whose association with regret is inconclusive.
+methods in our experiments, even though Theorem \ref{thm:dipo-bc-regret} has better dependence in $T$ when the cloning and sampler errors are controlled. The denoising-loss table in \citet{tan2026learning} examines the empirical denoising losses, whose association with regret is inconclusive.
 
 % The experiments are run on five seeds in sequence from seed 42, the same seed employed in the source code from \citet{ren2024diffusionpolicypolicyoptimization}. In line with them, we employ a critic with generalized advantage estimation \citep{schulman2018gae} instead of using advantage estimates from Algorithm \ref{alg:dppo-sampler}. 
 
@@ -861,11 +883,11 @@ methods in our experiments, even though Theorem \ref{thm:dipo-bc-regret} has bet
 
 
 
-% \vspace{-1.5ex}
+% 
 % \paragraph{Policy optimization outperforms behavior cloning.} Although modified DIPO (Alg.~\ref{alg:dipo-bc}) improves over DIPO on most environments except marginally on Square as our theory suggests, both behavior cloning algorithms are largely dominated by the policy gradient algorithms. Still, the behavior cloning algorithms remain competitive on most tasks except for Can and Square.
 
 
-\paragraph{The advantage of diffusion policies.} Gaussian PPO exhibits sublinear empirical regret on Robomimic, but DPPO and DPPO+DDIM attain higher reported values and lower normalized regret (Tables~\ref{tab:value}--\ref{tab:normalized-regret}). Their actor parameter counts are similar, with the diffusion actors using 4.27--7.10\% more parameters (Table~\ref{tab:actor-counts}). The diffusion actors also start from higher returns, so these comparisons do not isolate the effect of the policy class at matched initialization.
+\paragraph{The advantage of diffusion policies.} Gaussian PPO exhibits sublinear empirical regret on Robomimic, but DPPO and DPPO+DDIM attain higher reported values and lower normalized regret (value and normalized-regret tables in \citet{tan2026learning}). Their actor parameter counts are similar, with the diffusion actors using 4.27--7.10\% more parameters (the actor parameter-count table in \citet{tan2026learning}). The diffusion actors also start from higher returns, so these comparisons do not isolate the effect of the policy class at matched initialization.
 
 
 
@@ -888,8 +910,8 @@ For critic cloning, an optimistic critic plus diffusion behavior cloning gives a
 
 
 Extending the NPG argument to DDPM requires handling errors-in-features from the stochastic denoising path.
-Appendix~\ref{app:representation} gives a finite-sample imitation separation from flat Gaussian mixtures for structured product-mixture targets. Whether diffusion policies improve RL regret or sample efficiency over Gaussian policies and flat Gaussian mixtures under the same objective and data access remains open.
-More discussion can be found in Appendix~\ref{app:remarks}.
+The expressivity analysis in \citet{tan2026learning} gives a finite-sample imitation separation from flat Gaussian mixtures for structured product-mixture targets. Whether diffusion policies improve RL regret or sample efficiency over Gaussian policies and flat Gaussian mixtures under the same objective and data access remains open.
+Further discussion appears in \citet{tan2026learning}.
 
 % Much future work remains. We believe that matching the score estimate to the critic's action gradient as in \citet{psenka2024learningdiffusionmodelpolicy} may provide provable guarantees in the specific case where Q-score matching can be viewed as matching the softmax policy induced by the current critic. In this case, one can combine our analysis and that of \citet{tan2025actor} to do so. However, this equivalence to softmax policy score-matching only holds in very limited circumstances. An alternative is to use an analogous notion to that of compatible function approximation \citep{sutton1999policygradient}, but with gradients with respect to actions, to view this as score-matching with respect to some policy induced by the current critic. Other than that, it is unclear to us what provable guarantees, if any, can be shown in general.
 Our work leaves several compelling directions open. Matching  the score estimate with the critic’s action gradient, as in \cite{psenka2024learningdiffusionmodelpolicy}, may yield provable guarantees in settings where Q-score matching amounts to matching the softmax policy induced by the current critic. In such cases, it may be possible to integrate our analysis with that of \cite{tan2025actor} to establish theoretical guarantees. 
